@@ -127,7 +127,7 @@
           dlg.addEventListener("click", async ev => {
             const b = ev.target.closest("button[data-retira]"); if (!b) return;
             const ok = await confirmaDialeg({ titol: "Retirar la donació",
-              text: `La donació del ${formatData(b.dataset.data)} desapareixerà del perfil de ${d.estudiant.nom} i deixarà de comptar a la classificació i a les estadístiques. L'interval de 2 mesos es tornarà a calcular sense ella. No es pot desfer.`,
+              text: `La donació del ${formatData(b.dataset.data)} desapareixerà del perfil de ${d.estudiant.nom} i deixarà de comptar a la classificació i a les estadístiques. L'interval de ${textInterval()} es tornarà a calcular sense ella. No es pot desfer.`,
               boto: "Retira la donació", perill: true });
             if (!ok) return;
             try {

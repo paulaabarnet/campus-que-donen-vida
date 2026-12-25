@@ -216,6 +216,16 @@ function afegirDies(iso, dies) {
   return dataIso(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
 }
 
+// Interval entre donacions: el servidor aplica 2 mesos naturals; la demostració, els dies de config.js.
+const textInterval = () => (API.mode === "local" ? `${DIES_ENTRE_DONACIONS} dies` : "2 mesos");
+function properaDonacio(iso) {
+  if (API.mode === "local") return afegirDies(iso, DIES_ENTRE_DONACIONS);
+  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
+  const ultimDia = new Date(a, m + 2, 0).getDate();      // 31 de desembre + 2 mesos = 28 o 29 de febrer
+  const dt = new Date(a, m + 1, Math.min(d, ultimDia));
+  return dataIso(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+}
+
 function nouId(llista) {
   return llista.length ? Math.max(...llista.map(x => x.id)) + 1 : 1;
 }

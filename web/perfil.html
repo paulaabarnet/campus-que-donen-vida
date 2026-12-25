@@ -87,8 +87,8 @@
 
         const rec = [], dia = avui();
         if (validades[0]) {
-          const propera = afegirDies(validades[0].data, DIES_ENTRE_DONACIONS);
-          rec.push(["calendar", propera <= dia ? `Ja han passat més de ${DIES_ENTRE_DONACIONS} dies des de l'última donació: pots tornar a donar. Confirma-ho al centre.` : `Podràs tornar a donar a partir del ${formatData(propera)}, segons l'interval orientatiu.`]);
+          const propera = properaDonacio(validades[0].data);
+          rec.push(["calendar", propera <= dia ? `Ja han passat més de ${textInterval()} des de l'última donació: pots tornar a donar. Confirma-ho al centre.` : `Podràs tornar a donar a partir del ${formatData(propera)}, segons l'interval orientatiu.`]);
         } else rec.push(["heart", "Encara no tens cap donació validada aquest curs. La primera suma punts a la teva universitat."]);
         try {
           const camp = (await API.campanyes()).filter(c => c.activa && c.dataFi >= dia)[0];

@@ -87,7 +87,7 @@
       const $ = id => document.getElementById(id);
       if (!requerirRol("estudiant", "Aquest compte és del personal. Només les persones donants poden registrar donacions.")) return;
       $("vista-estudiant").hidden = false;
-      $("nota-interval").textContent = `Entre donació i donació han de passar almenys 2 mesos. Confirma-ho sempre amb el personal del centre.`;
+      $("nota-interval").textContent = `Entre donació i donació han de passar almenys ${textInterval()}. Confirma-ho sempre amb el personal del centre.`;
 
       const dia = avui(); // la donació es registra sempre amb la data d'avui
       // En mode demostració no hi ha pantalla al punt: s'enllaça la pàgina que la simula
