@@ -2,13 +2,15 @@
 
 Prototip web d'una competició solidària de donació de sang entre universitats catalanes. Cada estudiant representa la seva universitat, i la seva primera donació validada del curs suma punts a una classificació col·lectiva.
 
+És el projecte de l'assignatura **Comunicació Corporativa i Màrqueting en Internet**, de quart curs, a TecnoCampus (2026-2027), fet a partir d'un repte real del Banc de Sang i Teixits.
+
 **[Veure la demo](https://campus-que-donen-vida.netlify.app)**
 
 ![Pàgina d'inici amb la classificació en directe](docs/captures/inici.png)
 
 ## El repte
 
-El Banc de Sang i Teixits va plantejar un repte real a l'assignatura Comunicació Corporativa i Màrqueting en Internet de TecnoCampus: **com aconseguir que més joves donin sang**.
+El Banc de Sang i Teixits ens va plantejar un repte real: **com aconseguir que més joves donin sang**.
 
 Els donants envelleixen i el relleu no arriba. L'edat mitjana és de 55 anys, i d'aquí a una dècada el 40 % dels donants actuals s'hauran jubilat (La Vanguardia, 21/06/2025). Calia trobar una manera de connectar amb els menors de 30 anys i animar-los a fer la primera donació.
 
