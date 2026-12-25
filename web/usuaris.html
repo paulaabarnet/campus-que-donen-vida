@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Persones registrades · Campus que donen vida</title>
+  <meta name="description" content="Base de persones donants registrades: cerca, filtre per universitat, fitxa i exportació.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div id="vista-acces" class="avis-acces" hidden>
+        <h1>Accés restringit</h1>
+        <p data-missatge>La base de persones registrades és només per al personal del Banc de Sang i Teixits.</p>
+        <div class="accions" data-botons><a class="btn btn--primari" href="acces.html?next=usuaris.html">Entrar</a></div>
+      </div>
+
+      <div id="vista-admin" hidden>
+        <div class="cap-pagina">
+          <h1>Persones registrades</h1>
+          <p class="lead">Consulta, cerca i exporta les persones donants. Tracta aquestes dades només per als fins previstos.</p>
+        </div>
+
+        <div class="eines">
+          <div class="camp"><label for="q">Cerca per nom, cognoms o correu</label><div class="cerca"><span data-icon="search" data-mida="18"></span><input type="search" id="q" autocomplete="off" placeholder="Nil, exemple, @correu…"></div></div>
+          <div class="camp camp--curt"><label for="f-uni">Universitat</label><select id="f-uni"><option value="">Totes</option></select></div>
+          <button type="button" class="btn btn--secundari" id="btn-csv"><span data-icon="download" data-mida="18"></span>Exporta a CSV</button>
+        </div>
+
+        <div class="taula-embolcall">
+          <table class="taula" id="taula-persones" style="min-width:720px">
+            <caption class="nomes-lectors">Persones registrades</caption>
+            <thead><tr>
+              <th scope="col" aria-sort="ascending" data-ordre="cognom"><button type="button" class="th-orde">Persona</button></th>
+              <th scope="col" data-ordre="email"><button type="button" class="th-orde">Correu</button></th>
+              <th scope="col" data-ordre="universitatSigla"><button type="button" class="th-orde">Universitat</button></th>
+              <th scope="col" class="num" data-ordre="donacions"><button type="button" class="th-orde">Donacions</button></th>
+              <th scope="col" data-ordre="ultimaDonacio"><button type="button" class="th-orde">Última</button></th>
+              <th scope="col" data-ordre="dataRegistre"><button type="button" class="th-orde">Alta</button></th>
+            </tr></thead>
+            <tbody id="cos-persones"></tbody>
+          </table>
+          <div class="paginacio">
+            <span id="resum-pagina" role="status"></span>
+            <div class="accions"><button type="button" class="btn btn--secundari btn--petit" id="ant">Anterior</button><button type="button" class="btn btn--secundari btn--petit" id="seg">Següent</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      if (!requerirRol("admin", "La base de persones és només per al personal del Banc de Sang i Teixits.")) return;
+      $("vista-admin").hidden = false;
+
+      const estat = { q: "", universitatId: null, pagina: 1, mida: 15, ordre: "cognom", direccio: "asc" };
+      let total = 0, temps = null;
+
+      try { const u = await API.universitats(); $("f-uni").innerHTML = `<option value="">Totes</option>` + u.map(x => `<option value="${x.id}">${esc(x.nom)}</option>`).join(""); } catch (e) { /* filtre no disponible */ }
+
+      async function carrega() {
+        $("cos-persones").innerHTML = `<tr><td colspan="6" class="buit">Carregant…</td></tr>`;
+        try {
+          const r = await API.estudiants(estat); total = r.total;
+          $("cos-persones").innerHTML = r.items.length ? r.items.map(p => `<tr>
+            <th scope="row"><button type="button" class="boto-fila" data-id="${p.id}">${esc(p.cognom)}, ${esc(p.nom)}</button></th>
+            <td>${esc(p.email)}</td><td>${esc(p.universitatSigla)}</td><td class="num">${formatNum(p.donacions)}</td>
+            <td>${p.ultimaDonacio ? formatData(p.ultimaDonacio) : "-"}</td><td>${formatData(p.dataRegistre)}</td></tr>`).join("")
+            : `<tr><td colspan="6" class="buit">Cap persona coincideix amb la cerca.</td></tr>`;
+          const ini = total ? (r.pagina - 1) * r.mida + 1 : 0, fi = Math.min(total, r.pagina * r.mida);
+          $("resum-pagina").textContent = `${ini}-${fi} de ${formatNum(total)} persones`;
+          $("ant").disabled = r.pagina <= 1; $("seg").disabled = r.pagina * r.mida >= total;
+        } catch (e) { if (!gestionaError(e)) mostraError($("cos-persones").closest("td") || $("vista-admin"), e, carrega); }
+      }
+
+      $("q").addEventListener("input", () => { clearTimeout(temps); temps = setTimeout(() => { estat.q = $("q").value; estat.pagina = 1; carrega(); }, 250); });
+      $("f-uni").addEventListener("change", () => { estat.universitatId = parseInt($("f-uni").value, 10) || null; estat.pagina = 1; carrega(); });
+      $("ant").addEventListener("click", () => { estat.pagina--; carrega(); });
+      $("seg").addEventListener("click", () => { estat.pagina++; carrega(); });
+
+      document.querySelectorAll("#taula-persones th[data-ordre]").forEach(th => th.querySelector("button").addEventListener("click", () => {
+        const camp = th.dataset.ordre, ja = th.getAttribute("aria-sort");
+        document.querySelectorAll("#taula-persones th[data-ordre]").forEach(x => x.removeAttribute("aria-sort"));
+        estat.direccio = ja === "ascending" ? "desc" : "asc"; estat.ordre = camp;
+        th.setAttribute("aria-sort", estat.direccio === "asc" ? "ascending" : "descending");
+        estat.pagina = 1; carrega();
+      }));
+
+      // Fitxa d'una persona, amb l'opció de retirar donacions
+      async function obreFitxa(id) {
+        try {
+          const d = await API.detallEstudiant(id);
+          const dlg = document.createElement("dialog"); dlg.className = "dialeg"; dlg.style.maxWidth = "720px";
+          dlg.setAttribute("aria-labelledby", "fitxa-titol");
+          dlg.innerHTML = `<h2 id="fitxa-titol">${esc(d.estudiant.nom)} ${esc(d.estudiant.cognom)}</h2>
+            <p class="mut">${esc(d.universitat ? d.universitat.nom : "-")} · ${esc(d.estudiant.email)} · alta el ${formatData(d.estudiant.dataRegistre)}</p>
+            <div class="taula-embolcall mt-5"><table class="taula" style="min-width:0"><caption class="nomes-lectors">Donacions</caption>
+              <thead><tr><th scope="col">Data</th><th scope="col">Estat</th><th scope="col">Campanya</th><th scope="col" class="num">Punts</th><th scope="col"><span class="nomes-lectors">Accions</span></th></tr></thead>
+              <tbody>${d.donacions.length ? d.donacions.map(x => `<tr><th scope="row">${formatData(x.data)}</th><td><span class="insignia ${x.validada ? "insignia--ok" : "insignia--pend"}">${x.validada ? "Validada" : "Pendent"}</span></td><td>${x.campanya ? esc(x.campanya.nom) : "-"}</td><td class="num">${x.validada ? formatNum(x.puntsGenerats, 1) : "-"}</td>
+                <td class="num"><button type="button" class="btn btn--secundari btn--petit" data-retira="${x.id}" data-data="${esc(x.data)}">${icona("trash", 16)}Retira</button></td></tr>`).join("") : `<tr><td colspan="5" class="buit">Sense donacions.</td></tr>`}</tbody></table></div>
+            <form method="dialog" class="mt-5"><button class="btn btn--secundari">Tanca</button></form>`;
+          document.body.appendChild(dlg); dlg.addEventListener("close", () => dlg.remove()); dlg.showModal();
+
+          dlg.addEventListener("click", async ev => {
+            const b = ev.target.closest("button[data-retira]"); if (!b) return;
+            const ok = await confirmaDialeg({ titol: "Retirar la donació",
+              text: `La donació del ${formatData(b.dataset.data)} desapareixerà del perfil de ${d.estudiant.nom} i deixarà de comptar a la classificació i a les estadístiques. L'interval de 2 mesos es tornarà a calcular sense ella. No es pot desfer.`,
+              boto: "Retira la donació", perill: true });
+            if (!ok) return;
+            try {
+              await ambCarrega(b, "Retirant…", () => API.retirarDonacio(Number(b.dataset.retira)));
+              avisa(`Donació del ${formatData(b.dataset.data)} retirada.`);
+              dlg.close(); carrega(); obreFitxa(id);
+            } catch (e) { if (!gestionaError(e)) avisa(e.message); }
+          });
+        } catch (e) { if (!gestionaError(e)) avisa(e.message); }
+      }
+      $("cos-persones").addEventListener("click", ev => {
+        const b = ev.target.closest("button[data-id]"); if (!b) return;
+        obreFitxa(/^\d+$/.test(b.dataset.id) ? Number(b.dataset.id) : b.dataset.id); // al servidor l'id és un UUID
+      });
+
+      $("btn-csv").addEventListener("click", async ev => {
+        const boto = ev.currentTarget;   // després d'un await, ev.currentTarget ja és null
+        const ok = await confirmaDialeg({ titol: "Exportar dades personals", text: "El fitxer conté noms i correus de persones. Desa'l en un lloc segur i elimina'l quan ja no el necessitis.", boto: "Exporta" });
+        if (!ok) return;
+        try {
+          const csv = await ambCarrega(boto, "Preparant…", () => API.exportarEstudiantsCsv());
+          descarrega("persones-" + avui() + ".csv", csv, "text/csv"); avisa("CSV descarregat.");
+        } catch (e) { if (!gestionaError(e)) avisa(e.message); }
+      });
+
+      carrega();
+    });
+
+  </script>
+</body>
+</html>

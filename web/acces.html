@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entra · Campus que donen vida</title>
+  <meta name="description" content="Inicia sessió per registrar donacions i consultar el teu historial.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="auth">
+      <div class="auth-forma">
+        <div class="auth-forma-in" id="contingut-auth">
+          <h1>Entra</h1>
+          <p class="lead">Accedeix al teu perfil per registrar donacions i veure el teu historial.</p>
+
+          <div id="resum-entrar" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+          <form id="form-entrar" class="formulari" novalidate>
+            <div class="camp">
+              <label for="e-email">Correu electrònic <span class="req" aria-hidden="true">*</span></label>
+              <input type="email" id="e-email" name="email" autocomplete="username" inputmode="email" required>
+              <span class="error-camp" id="e-email-err" hidden></span>
+            </div>
+            <div class="camp">
+              <label for="e-pass">Contrasenya <span class="req" aria-hidden="true">*</span></label>
+              <div class="camp-contrasenya">
+                <input type="password" id="e-pass" name="contrasenya" autocomplete="current-password" required>
+                <button type="button" data-mostra="e-pass" aria-controls="e-pass">Mostra</button>
+              </div>
+              <span class="error-camp" id="e-pass-err" hidden></span>
+            </div>
+            <button type="submit" class="btn btn--primari btn--bloc">Entra</button>
+          </form>
+          <details class="formula" id="recuperar">
+            <summary>He oblidat la contrasenya</summary>
+            <form id="form-recuperar" class="formulari" novalidate>
+              <p class="mut">Escriu el teu correu i, si hi ha un compte associat, t'enviarem les instruccions per crear-ne una de nova.</p>
+              <div class="camp">
+                <label for="x-email">Correu electrònic</label>
+                <input type="email" id="x-email" autocomplete="email" inputmode="email" required>
+                <span class="error-camp" id="x-email-err" hidden></span>
+              </div>
+              <button type="submit" class="btn btn--secundari">Envia les instruccions</button>
+              <p id="estat-recuperar" role="status"></p>
+            </form>
+          </details>
+          <p class="auth-alternativa">Encara no tens compte? <a class="btn btn--secundari btn--petit" href="registre.html">Crea el teu perfil</a></p>
+
+          <div class="demo-acces" id="demo-acces" hidden>
+            <h2>Accés de demostració</h2>
+            <p class="petit mut">Compte de prova per veure la plataforma sense registrar-te.</p>
+            <div class="accions"><button type="button" class="btn btn--secundari btn--petit" id="demo-boto">Entra com a donant de prova</button></div>
+          </div>
+          <p class="petit mut auth-personal">Ets personal del Banc de Sang? <a href="personal.html">Accedeix aquí</a>.</p>
+        </div>
+      </div>
+      <aside class="auth-panell" aria-label="Sobre la plataforma">
+        <h2>Dona sang per la teva universitat</h2>
+        <p>Cada primera donació validada suma punts a la classificació de la teva universitat. Sense premis: només orgull col·lectiu.</p>
+
+        <div class="auth-marcador" aria-labelledby="t-mini">
+          <h3 id="t-mini">Ara mateix a la classificació</h3>
+          <ol id="mini-marcador" class="marcador-llista-mini"><li class="mut">Carregant…</li></ol>
+          <a class="auth-enllac" href="classificacio.html">Veure-la sencera</a>
+        </div>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      const correuValid = c => /^\S+@\S+\.\S+$/.test(c.trim());
+      // Només fitxers propis .html (evita redireccions obertes)
+      const desti = (tipus) => { const n = new URLSearchParams(location.search).get("next"); return n && /^[a-z]+\.html$/.test(n) ? n : (tipus === "admin" ? "estadistiques.html" : "perfil.html"); };
+
+      document.querySelectorAll("[data-mostra]").forEach(b => b.addEventListener("click", () => {
+        const inp = $(b.dataset.mostra), amagada = inp.type === "password";
+        inp.type = amagada ? "text" : "password"; b.textContent = amagada ? "Amaga" : "Mostra";
+      }));
+
+      async function miniMarcador() {
+        const el = $("mini-marcador"); if (!el) return;
+        try {
+          const cl = await API.classificacio(), maxim = Math.max(...cl.files.map(c => c.puntuacio), 1);
+          el.innerHTML = cl.files.slice(0, 3).map(c => `<li class="marcador-fila"><span class="marcador-pos">${c.posicio}</span>
+            <span><span class="marcador-nom">${esc(c.nom)}</span><span class="marcador-barra" aria-hidden="true"><i style="--w:${(c.puntuacio / maxim * 100).toFixed(1)}%"></i></span></span>
+            <span class="marcador-punts">${formatNum(c.puntuacio, 1)}</span></li>`).join("");
+        } catch (e) { el.closest(".auth-marcador").hidden = true; }
+      }
+      miniMarcador();
+
+      if (USUARI) {
+        $("contingut-auth").innerHTML = `<div class="alerta alerta--info"><span data-icon="info"></span><p>Ja has iniciat sessió com a <strong>${esc(USUARI.nom)}</strong>.</p></div>
+          <p class="mt-4"><a class="btn btn--primari" href="${USUARI.tipus === "admin" ? "estadistiques.html" : "perfil.html"}">Continua</a></p>`;
+        substituirIcones($("contingut-auth"));
+        return;
+      }
+      if (new URLSearchParams(location.search).has("registre")) { location.replace("registre.html"); return; }
+
+      const idsEntrar = { email: "e-email", contrasenya: "e-pass" };
+      $("form-entrar").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const email = $("e-email").value, pass = $("e-pass").value, errors = [];
+        if (!email.trim()) errors.push({ id: "e-email", text: "Escriu el teu correu electrònic." });
+        else if (!correuValid(email)) errors.push({ id: "e-email", text: "El correu no sembla vàlid. Exemple: nom@universitat.cat" });
+        if (!pass) errors.push({ id: "e-pass", text: "Escriu la teva contrasenya." });
+        if (mostraErrorsFormulari($("form-entrar"), $("resum-entrar"), errors)) return;
+        try {
+          const u = await ambCarrega(ev.submitter || $("form-entrar").querySelector("[type=submit]"), "Entrant…", () => API.entrar(email, pass));
+          location.href = desti(u.tipus);
+        } catch (e) { mostraErrorsFormulari($("form-entrar"), $("resum-entrar"), [{ id: idsEntrar[e.camp] || "e-pass", text: e.message }]); }
+      });
+
+      // Sense servidor no hi ha correu: la recuperació de contrasenya només es mostra amb el backend
+      if (API.mode === "local") $("recuperar").hidden = true;
+      const recup = $("form-recuperar");
+      if (recup) recup.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const email = $("x-email").value, estat = $("estat-recuperar");
+        $("x-email").removeAttribute("aria-invalid"); $("x-email-err").hidden = true;
+        if (!correuValid(email)) { $("x-email").setAttribute("aria-invalid", "true"); $("x-email-err").textContent = "Escriu un correu vàlid."; $("x-email-err").hidden = false; $("x-email").focus(); return; }
+        try {
+          await ambCarrega(ev.submitter || recup.querySelector("[type=submit]"), "Enviant…", () => API.recuperarContrasenya(email));
+          estat.textContent = "Si hi ha un compte amb aquest correu, t'hem enviat les instruccions. Revisa també la carpeta de correu brossa.";
+        } catch (e) { estat.textContent = e.message; }
+      });
+
+      // Accés de demostració: dades locals o servidor amb el perfil «demo» (els mateixos comptes)
+      if (CDV_CONFIG.demo.mostrarComptes && await API.esDemo()) {
+        $("demo-acces").hidden = false;
+        $("demo-boto").addEventListener("click", async () => {
+          const c = CDV_CONFIG.demo.compteEstudiant;
+          const u = await API.entrar(c.email, c.contrasenya); location.href = desti(u.tipus);
+        });
+      }
+    });
+
+  </script>
+</body>
+</html>

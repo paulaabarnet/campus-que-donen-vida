@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codi d'exemple del punt · Campus que donen vida</title>
+  <meta name="description" content="Pàgina d'exemple que simula la pantalla del punt de donació amb el codi que valida les donacions.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+    <div class="contenidor">
+
+      <div class="cap-pagina">
+        <h1>Codi del punt de donació</h1>
+        <p class="lead">Això és el que veuries a la pantalla del punt: un codi de 6 xifres que canvia cada 5 minuts.</p>
+      </div>
+
+      <div class="alerta alerta--avis mb-4">
+        <span data-icon="info"></span>
+        <p><strong>Pàgina d'exemple:</strong> simula la pantalla que hi hauria al punt de donació. Els codis reals els genera un dispositiu extern al punt; aquesta pàgina fa servir secrets de demostració.</p>
+      </div>
+
+      <div style="max-width:560px">
+        <div class="targeta-formulari">
+          <div class="camp">
+            <label for="punt">Punt de donació</label>
+            <select id="punt"></select>
+          </div>
+          <p class="mut mt-5" style="margin-bottom:0">Codi actual</p>
+          <p id="codi" aria-live="off" style="font-family:'Big Shoulders Display',sans-serif;font-size:5rem;line-height:1;letter-spacing:.08em;margin:.2em 0">------</p>
+          <p class="mut" id="restant" role="timer"></p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/totp.js"></script>
+  <script>
+    document.addEventListener("cdv:llest", () => {
+      const $ = id => document.getElementById(id);
+      $("punt").innerHTML = PUNTS_DONACIO.map(p => `<option value="${p.id}">${esc(p.nom)}</option>`).join("");
+
+      // Es demana el codi un cop i el compte enrere avança aquí; quan caduca, se'n demana un de nou.
+      let caduca = 0, demanant = false, error = false;
+      async function demana() {
+        if (demanant) return;
+        demanant = true;
+        try {
+          const r = await API.codiPunt(parseInt($("punt").value, 10));
+          $("codi").textContent = r.codi.slice(0, 3) + " " + r.codi.slice(3);
+          caduca = Date.now() + r.segonsRestants * 1000;
+          error = false;
+          pinta();
+        } catch (e) {
+          $("codi").textContent = "--- ---";
+          $("restant").textContent = "No s'ha pogut obtenir el codi. Torna-ho a provar en uns segons.";
+          caduca = Date.now() + 5000;
+          error = true;
+        } finally { demanant = false; }
+      }
+      function pinta() {
+        const s = Math.max(0, Math.ceil((caduca - Date.now()) / 1000));
+        if (s === 0) { demana(); return; }
+        if (!error) $("restant").textContent = `Canvia d'aquí a ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      }
+      $("punt").addEventListener("change", () => { $("restant").textContent = ""; demana(); });
+      demana();
+      setInterval(pinta, 1000);
+    });
+  </script>
+</body>
+</html>

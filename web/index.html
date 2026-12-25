@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus que donen vida · Dona sang per la teva universitat</title>
+  <meta name="description" content="Competició solidària de donació de sang entre universitats catalanes. Cada estudiant representa la seva universitat i suma a la classificació col·lectiva.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <!-- HERO: explica la proposta i mostra el marcador en directe -->
+    <section class="hero" aria-labelledby="titol-hero">
+      <div class="contenidor dues-columnes">
+        <div class="hero-text">
+          <h1 id="titol-hero">Dona sang per la teva universitat</h1>
+          <p class="lead">Una competició solidària entre les universitats catalanes durant el curs acadèmic. Cada estudiant representa la seva universitat, i cada primera donació validada suma a la classificació de tots.</p>
+          <div class="accions" id="accions-hero"></div>
+        </div>
+
+        <div class="marcador" aria-labelledby="titol-marcador">
+          <div class="marcador-cap">
+            <h2 class="marcador-titol" id="titol-marcador">Classificació</h2>
+            <span class="marcador-curs" id="marcador-curs"></span>
+          </div>
+          <ol id="marcador-llista"></ol>
+          <div class="marcador-peu">
+            <span class="directe" id="peu-marcador">En directe</span>
+            <a href="classificacio.html" id="enllac-universitats">Veure totes les universitats</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="contenidor">
+        <ul class="dades-curs" id="dades-curs"></ul>
+      </div>
+    </section>
+
+
+    <!-- EL REPTE -->
+    <section class="banda" aria-labelledby="titol-repte">
+      <div class="contenidor dues-columnes">
+        <div>
+          <h2 id="titol-repte">Cada vegada hi ha menys joves que donen sang</h2>
+          <p class="lead mt-4">El repte és el relleu generacional dels donants a Catalunya. Aquesta plataforma busca que els estudiants donin per primera vegada i tornin a fer-ho, convertint una acció individual en un objectiu compartit amb la seva universitat.</p>
+        </div>
+        <div>
+          <div class="gota-visual" data-revela aria-hidden="true">
+            <svg viewBox="0 0 120 160" focusable="false">
+              <defs><clipPath id="clip-gota"><path d="M60 8C60 8 14 62 14 102a46 46 0 0 0 92 0C106 62 60 8 60 8Z"/></clipPath></defs>
+              <path class="gota-fons" d="M60 8C60 8 14 62 14 102a46 46 0 0 0 92 0C106 62 60 8 60 8Z"/>
+              <g clip-path="url(#clip-gota)"><g class="gota-nivell">
+                <path class="ona-b" d="M0 84q15-12 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V170H0Z"/>
+                <path class="ona-a" d="M0 92q15 12 30 0t30 0t30 0t30 0t30 0t30 0t30 0t30 0V170H0Z"/>
+              </g></g>
+              <path class="gota-contorn" d="M60 8C60 8 14 62 14 102a46 46 0 0 0 92 0C106 62 60 8 60 8Z"/>
+            </svg>
+          </div>
+          <div class="targeta targeta--rosa">
+          <h3>Sense recompenses materials</h3>
+          <p>Només compta el sentiment de pertinença, la competició saludable i el reconeixement col·lectiu. Qui dona, ho fa pels altres i per la seva universitat.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- COM FUNCIONA -->
+    <section class="banda banda--clara" aria-labelledby="titol-passos">
+      <div class="contenidor">
+        <h2 id="titol-passos" class="mb-5">Com funciona</h2>
+        <ol class="passos" data-revela>
+          <li class="pas">
+            <h3>Registra't</h3>
+            <p>Crea el teu perfil i tria la universitat que representaràs a la classificació.</p>
+          </li>
+          <li class="pas">
+            <h3>Dona sang</h3>
+            <p>Consulta el calendari i els punts de donació i ves-hi a donar.</p>
+          </li>
+          <li class="pas">
+            <h3>Valida-la amb el codi</h3>
+            <p>Escriu el codi que es mostra al punt de donació. Canvia cada 5 minuts: sense codi no hi ha punts.</p>
+          </li>
+          <li class="pas">
+            <h3>La teva universitat puja</h3>
+            <p>La classificació s'actualitza sola. Les campanyes especials multipliquen els punts.</p>
+          </li>
+        </ol>
+
+        <div class="alerta alerta--info nota-regla">
+          <span data-icon="info"></span>
+          <p><strong>Només la primera donació validada de cada curs suma punts.</strong> Les següents no sumen punts, però sí litres de sang recollits, que tenen la seva pròpia classificació.</p>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- BENEFICIS -->
+    <section class="banda" aria-labelledby="titol-beneficis">
+      <div class="contenidor">
+        <h2 id="titol-beneficis" class="mb-5">Què hi guanya cadascú</h2>
+        <div class="graella graella--2">
+          <div class="targeta">
+            <h3>Les persones que donen</h3>
+            <ul class="llista-punts">
+              <li><span data-icon="heart"></span><p>Una iniciativa solidària amb la qual és fàcil motivar-se.</p></li>
+              <li><span data-icon="users"></span><p>Sentiment de pertinença: representes la teva universitat.</p></li>
+              <li><span data-icon="map"></span><p>Accés fàcil a campanyes i punts de donació.</p></li>
+              <li><span data-icon="chart"></span><p>Historial personal i la teva contribució als resultats col·lectius.</p></li>
+            </ul>
+          </div>
+          <div class="targeta targeta--fosca">
+            <h3>El Banc de Sang i Teixits</h3>
+            <ul class="llista-punts">
+              <li><span data-icon="user"></span><p>Capta nous donants joves i afavoreix el relleu generacional.</p></li>
+              <li><span data-icon="drop"></span><p>Incrementa les donacions i la fidelització.</p></li>
+              <li><span data-icon="building"></span><p>Reforça la col·laboració amb les universitats i la visibilitat de les campanyes.</p></li>
+              <li><span data-icon="chart"></span><p>Obté dades agregades per analitzar la participació i orientar futures campanyes.</p></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- EL VIATGE DE LA SANG (idea de l'exploració: GeBlod i Lifeblood) -->
+    <section class="banda banda--fosca sobre-fosc" aria-labelledby="titol-viatge">
+      <div class="contenidor">
+        <h2 id="titol-viatge">El viatge de la teva sang</h2>
+        <p class="lead mt-4" style="color:#F1D9DE">Una donació no s'acaba al centre. Mostrar l'impacte real i immediat és el que converteix un donant ocasional en un d'habitual.</p>
+
+        <div class="viatge" data-revela>
+          <div class="viatge-via" aria-hidden="true">
+            <i class="viatge-progres"></i>
+            <span class="viatge-pista"><span class="viatge-gota"><span data-icon="drop" data-mida="28"></span></span></span>
+          </div>
+          <ol class="parades">
+            <li class="parada"><h3>Dones sang</h3><p>Al campus, en una unitat mòbil o en un hospital.</p></li>
+            <li class="parada"><h3>Es processa i s'analitza</h3><p>El Banc de Sang la prepara perquè sigui segura.</p></li>
+            <li class="parada"><h3>Arriba a un hospital</h3><p>Es distribueix on més falta fa.</p></li>
+            <li class="parada"><h3>Ajuda un pacient</h3><p>I tu en tens la notícia.</p></li>
+          </ol>
+        </div>
+
+        <p class="viatge-nota">Inspirat en els serveis de sang de Suècia (GeBlod) i Austràlia (Lifeblood), que avisen el donant just quan la seva sang s'utilitza. Aquesta notificació és una possible millora futura de la plataforma.</p>
+      </div>
+    </section>
+
+
+    <!-- PREGUNTES FREQÜENTS -->
+    <section class="banda banda--clara" aria-labelledby="titol-faq">
+      <div class="contenidor">
+        <h2 id="titol-faq" class="mb-5">Preguntes freqüents</h2>
+        <div class="faq">
+          <details><summary>Qui pot participar?</summary><p>Qualsevol estudiant d'una universitat catalana que vulgui donar sang. Per donar cal tenir 18 anys o més i pesar més de 50 kg; el personal sanitari decideix en cada cas si pots donar.</p></details>
+          <details><summary>Per què només suma punts la primera donació del curs?</summary><p>La proposta vol animar els joves a donar per primera vegada i que hi tornin. Les donacions següents no sumen punts, però sí litres, que tenen la seva pròpia classificació.</p></details>
+          <details><summary>Una universitat gran no té avantatge?</summary><p>No. La puntuació és proporcional al nombre d'estudiants: es calculen els punts per cada 1.000 estudiants de la universitat.</p></details>
+          <details><summary>Hi ha premis?</summary><p>No hi ha recompenses materials individuals. El que compta és el reconeixement col·lectiu i representar la teva universitat.</p></details>
+          <details><summary>Qui valida la meva donació?</summary><p>Cada punt de donació mostra un codi de 6 xifres que canvia cada 5 minuts. En escriure'l a la plataforma, la donació queda validada al moment. Sense codi no s'acumulen punts ni litres.</p></details>
+          <details><summary>Què passa amb les meves dades?</summary><p>En aquesta demostració, tot es desa només al teu navegador.</p></details>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- CAMPANYA EN CURS / PROPERA -->
+    <section class="banda banda--fosca sobre-fosc" aria-labelledby="titol-campanya" id="bloc-campanya" hidden>
+      <div class="contenidor dues-columnes">
+        <div>
+          <h2 id="titol-campanya"></h2>
+          <p class="lead mt-4" id="text-campanya" style="color:#F1D9DE"></p>
+        </div>
+        <div class="accions" id="accions-campanya"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+
+      // Botons del hero segons la sessió
+      $("accions-hero").innerHTML = !USUARI
+        ? `<a class="btn btn--primari" href="registre.html">Crea el teu perfil</a><a class="btn btn--secundari" href="classificacio.html">Veure la classificació</a>`
+        : USUARI.tipus === "estudiant"
+          ? `<a class="btn btn--primari" href="donacio.html">Registrar una donació</a><a class="btn btn--secundari" href="perfil.html">El meu perfil</a>`
+          : `<a class="btn btn--primari" href="estadistiques.html">Estadístiques</a>`;
+
+      const miaUni = USUARI && USUARI.tipus === "estudiant" ? USUARI.universitatId : null;
+      const mult = m => String(m).replace(".", ",");
+
+      async function carrega(silenciosa) {
+        try {
+          const [cl, g, camps] = await Promise.all([API.classificacio(), API.generals(), API.campanyes()]);
+          const cls = cl.files, maxim = Math.max(...cls.map(c => c.puntuacio), 1);
+          $("marcador-curs").textContent = "Curs " + cl.curs;
+          $("marcador-llista").classList.toggle("sense-anim", !!silenciosa);
+          $("marcador-llista").innerHTML = cls.slice(0, 5).map((c, i) => `
+            <li class="marcador-fila${c.id === miaUni ? " marcador-fila--meva" : ""}" style="--i:${i}">
+              <span class="marcador-pos">${c.posicio}</span>
+              <span><span class="marcador-nom">${esc(c.nom)}${c.id === miaUni ? " (la teva)" : ""}</span>
+                <span class="marcador-barra" aria-hidden="true"><i style="--w:${(c.puntuacio / maxim * 100).toFixed(1)}%"></i></span></span>
+              <span class="marcador-punts"${silenciosa ? "" : ` data-compta="${c.puntuacio}" data-dec="1"`}>${formatNum(c.puntuacio, 1)}</span>
+            </li>`).join("");
+          $("peu-marcador").textContent = `En directe · punts per cada ${formatNum(CDV_CONFIG.regles.puntuacioPer)} estudiants`;
+          $("peu-marcador").classList.remove("directe--off");
+          $("enllac-universitats").textContent = `Veure les ${cls.length} universitats`;
+
+          const dades = [[g.validades, 0, "donacions validades"], [g.litres, 1, "litres de sang recollits"], [g.estudiants, 0, "persones registrades"], [g.universitats, 0, "universitats a la competició"]];
+          $("dades-curs").innerHTML = dades.map(([n, d, t]) => `<li class="dada"><span class="xifra"${silenciosa ? "" : ` data-compta="${n}" data-dec="${d}"`}>${formatNum(n, d)}</span><span>${t}</span></li>`).join("");
+
+          // Campanya en curs o propera
+          const dia = avui();
+          const c = camps.filter(x => x.activa && x.dataFi >= dia)[0];
+          if (c) {
+            const encurs = c.dataInici <= dia, m = mult(c.multiplicador);
+            $("titol-campanya").textContent = `${c.nom}: x${m} punts`;
+            $("text-campanya").textContent = encurs ? `Fins al ${formatData(c.dataFi)}, la teva primera donació del curs suma ${m} vegades els punts.` : `Del ${formatData(c.dataInici)} al ${formatData(c.dataFi)}. Prepara't: la primera donació del curs sumarà ${m} vegades els punts.`;
+            $("accions-campanya").innerHTML = `<a class="btn btn--sobre-fosc" href="campanyes.html">Veure les campanyes</a><a class="btn btn--fantasma" href="punts.html">On donar sang</a>`;
+            $("bloc-campanya").hidden = false;
+          } else $("bloc-campanya").hidden = true;
+          if (!silenciosa) animarComptadors();
+        } catch (e) {
+          if (silenciosa) { $("peu-marcador").classList.add("directe--off"); $("peu-marcador").textContent = "Sense connexió"; return; }
+          $("marcador-llista").innerHTML = `<li class="marcador-fila"><span></span><span class="marcador-nom">No s'han pogut carregar les dades. Torna-ho a provar més tard.</span><span></span></li>`;
+          $("dades-curs").innerHTML = "";
+        }
+      }
+      await carrega(false);
+      API.subscriu(() => carrega(true));       // el marcador es refresca sol
+    });
+  </script>
+</body>
+</html>

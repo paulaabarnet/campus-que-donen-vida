@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nova contrasenya · Campus que donen vida</title>
+  <meta name="description" content="Tria una contrasenya nova per al teu compte.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="auth">
+      <div class="auth-forma">
+        <div class="auth-forma-in">
+          <h1>Nova contrasenya</h1>
+          <p class="lead">Tria una contrasenya nova per al teu compte. L'enllaç només funciona una vegada i caduca als 30 minuts.</p>
+
+          <div id="resum-restablir" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+          <form id="form-restablir" class="formulari" novalidate>
+            <div class="camp">
+              <label for="r-pass">Contrasenya nova <span class="req" aria-hidden="true">*</span></label>
+              <div class="camp-contrasenya">
+                <input type="password" id="r-pass" autocomplete="new-password" minlength="8" required aria-describedby="r-pass-ajuda">
+                <button type="button" data-mostra="r-pass" aria-controls="r-pass">Mostra</button>
+              </div>
+              <span class="ajuda" id="r-pass-ajuda">Mínim 8 caràcters.</span>
+              <span class="error-camp" id="r-pass-err" hidden></span>
+            </div>
+            <div class="camp">
+              <label for="r-pass2">Repeteix-la <span class="req" aria-hidden="true">*</span></label>
+              <input type="password" id="r-pass2" autocomplete="new-password" required>
+              <span class="error-camp" id="r-pass2-err" hidden></span>
+            </div>
+            <button type="submit" class="btn btn--primari btn--bloc">Desa la contrasenya</button>
+          </form>
+
+          <div id="fet" class="alerta alerta--ok" role="status" hidden>
+            <span data-icon="check"></span>
+            <div>
+              <p><strong>Contrasenya canviada.</strong> Ja pots entrar amb la nova.</p>
+              <p class="mt-4"><a class="btn btn--primari btn--petit" href="acces.html">Entra</a></p>
+            </div>
+          </div>
+
+          <div id="sense-token" class="alerta alerta--info" role="alert" hidden>
+            <span data-icon="info"></span>
+            <div>
+              <p id="text-sense-token">Aquest enllaç no és vàlid o ha caducat.</p>
+              <p class="mt-4"><a class="btn btn--secundari btn--petit" href="acces.html">Demana'n un de nou</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <aside class="auth-panell" aria-label="Consells">
+        <h2>Una contrasenya segura</h2>
+        <p>Fes-la llarga i que no la facis servir enlloc més. Un gestor de contrasenyes t'ho posa fàcil.</p>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", () => {
+      const $ = id => document.getElementById(id);
+
+      // El token arriba al fragment (#token=…), que el navegador no envia a cap servidor.
+      // Un cop llegit, es treu de la barra d'adreces perquè no quedi a l'historial.
+      const token = new URLSearchParams(location.hash.slice(1)).get("token");
+      if (location.hash) history.replaceState(null, "", location.pathname);
+
+      const enllacDolent = text => {
+        $("form-restablir").hidden = true;
+        if (text) $("text-sense-token").textContent = text;
+        $("sense-token").hidden = false;
+      };
+      if (!token) { enllacDolent(); return; }
+
+      document.querySelectorAll("[data-mostra]").forEach(b => b.addEventListener("click", () => {
+        const inp = $(b.dataset.mostra), amagada = inp.type === "password";
+        inp.type = amagada ? "text" : "password"; b.textContent = amagada ? "Amaga" : "Mostra";
+      }));
+
+      $("form-restablir").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const pass = $("r-pass").value, errors = [];
+        if (pass.length < 8) errors.push({ id: "r-pass", text: "La contrasenya ha de tenir almenys 8 caràcters." });
+        else if (pass !== $("r-pass2").value) errors.push({ id: "r-pass2", text: "Les dues contrasenyes no coincideixen." });
+        if (mostraErrorsFormulari($("form-restablir"), $("resum-restablir"), errors)) return;
+        try {
+          await ambCarrega(ev.submitter || $("form-restablir").querySelector("[type=submit]"), "Desant…",
+            () => API.restablirContrasenya({ token, contrasenya: pass }));
+          $("form-restablir").hidden = true; $("resum-restablir").hidden = true;
+          $("fet").hidden = false;
+        } catch (e) {
+          if (e.camp === "token") { $("resum-restablir").hidden = true; enllacDolent(e.message); return; }
+          mostraErrorsFormulari($("form-restablir"), $("resum-restablir"), [{ id: "r-pass", text: e.message }]);
+        }
+      });
+    });
+
+  </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+name: campus-vida
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: campus_vida
+      POSTGRES_USER: campus_vida
+      POSTGRES_PASSWORD: ${CDV_DATABASE_PASSWORD:-campus_vida_local}
+    ports:
+      - "127.0.0.1:${CDV_DATABASE_PORT:-55432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U campus_vida -d campus_vida"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Captures outgoing mail during development (password recovery). Web UI: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.21.8
+    ports:
+      - "127.0.0.1:${CDV_MAIL_PORT:-1025}:1025"
+      - "127.0.0.1:${CDV_MAIL_UI_PORT:-8025}:8025"
+
+volumes:
+  postgres_data:

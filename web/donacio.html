@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donar sang · Campus que donen vida</title>
+  <meta name="description" content="Registra la teva donació de sang amb el codi del punt de donació: es valida al moment.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div id="vista-acces" class="avis-acces" hidden>
+        <h1>Entra per donar sang</h1>
+        <p data-missatge>Per registrar una donació necessites el teu perfil: amb ell sumes punts a la teva universitat.</p>
+        <div class="accions" data-botons><a class="btn btn--primari" href="acces.html?next=donacio.html">Entrar</a><a class="btn btn--secundari" href="registre.html">Crear compte</a></div>
+      </div>
+
+      <div id="vista-estudiant" hidden>
+        <div class="cap-pagina">
+          <h1>Registrar una donació</h1>
+          <p class="lead">Indica on has donat i escriu el codi que veus al punt de donació: la donació es valida al moment i compta a la classificació.</p>
+        </div>
+
+        <div style="max-width:560px">
+          <div class="targeta-formulari">
+            <div id="resum-donacio" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+            <form id="form-donacio" class="formulari" novalidate>
+              <div class="camp">
+                <label for="punt">Punt de donació <span class="req" aria-hidden="true">*</span></label>
+                <select id="punt" name="punt" required><option value="">Carregant…</option></select>
+                <span class="error-camp" id="punt-err" hidden></span>
+              </div>
+              <div class="camp">
+                <label for="codi">Codi del punt <span class="req" aria-hidden="true">*</span></label>
+                <input type="text" id="codi" name="codi" inputmode="numeric" maxlength="6" autocomplete="one-time-code" required aria-describedby="codi-ajuda">
+                <span class="ajuda" id="codi-ajuda">Mira'l a la pantalla del punt de donació. Canvia cada 5 minuts.</span>
+                <span class="ajuda" id="codi-demo" hidden><strong>Demostració:</strong> <a href="codi-exemple.html" target="_blank" rel="noopener" style="text-decoration:underline">obre el codi del punt</a> en una altra pestanya.</span>
+                <span class="error-camp" id="codi-err" hidden></span>
+              </div>
+              <div id="previsio" class="alerta alerta--info" aria-live="polite"></div>
+              <button type="submit" class="btn btn--primari btn--bloc">Registrar donació</button>
+            </form>
+          </div>
+
+        </div>
+
+        <div id="confirmacio" class="alerta alerta--ok mt-6" role="status" hidden>
+          <span data-icon="check"></span>
+          <div>
+            <p><strong>Donació validada.</strong> <span id="text-confirmacio"></span></p>
+            <p class="mt-4"><a class="btn btn--secundari btn--petit" href="classificacio.html">Veure la classificació</a> <a class="btn btn--secundari btn--petit" href="perfil.html">Veure el meu historial</a></p>
+          </div>
+        </div>
+
+        <div class="alerta alerta--avis mt-6">
+          <span data-icon="clock"></span>
+          <p id="nota-interval"></p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/totp.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      if (!requerirRol("estudiant", "Aquest compte és del personal. Només les persones donants poden registrar donacions.")) return;
+      $("vista-estudiant").hidden = false;
+      $("nota-interval").textContent = `Entre donació i donació han de passar almenys 2 mesos. Confirma-ho sempre amb el personal del centre.`;
+
+      const dia = avui(); // la donació es registra sempre amb la data d'avui
+      // En mode demostració no hi ha pantalla al punt: s'enllaça la pàgina que la simula
+      API.esDemo().then(demo => { $("codi-demo").hidden = !demo; });
+
+      try {
+        const punts = await API.punts();
+        $("punt").innerHTML = `<option value="">Selecciona un punt</option>` + punts.map(p => `<option value="${p.id}">${esc(p.nom)} (${esc(p.tipus.toLowerCase())})</option>`).join("");
+      } catch (e) { $("punt").innerHTML = `<option value="">No s'han pogut carregar</option>`; }
+
+      // Previsió: quants punts sumarà aquesta donació
+      async function previsio() {
+        const data = dia, caixa = $("previsio");
+        try {
+          const r = await API.previsio(data), mult = r.campanya ? r.campanya.multiplicador : 1, txt = String(mult).replace(".", ",");
+          if (r.primera) {
+            caixa.className = "alerta alerta--ok";
+            caixa.innerHTML = `${icona("trophy")}<p>Serà la teva <strong>primera donació validada del curs ${cursDe(data)}</strong>: sumarà <strong>${formatNum(PUNTS_BASE_DONACIO * mult)} punts</strong> a la teva universitat${r.campanya ? ` gràcies a la <strong>${esc(r.campanya.nom)}</strong> (x${txt})` : ""}.</p>`;
+          } else {
+            caixa.className = "alerta alerta--info";
+            caixa.innerHTML = `${icona("info")}<p>Ja tens una donació validada aquest curs, així que aquesta <strong>no sumarà punts</strong>, però sí <strong>${String(LITRES_PER_DONACIO).replace(".", ",")} litres</strong> a la classificació per litres.</p>`;
+          }
+        } catch (e) { caixa.className = ""; caixa.innerHTML = ""; } // sense previsió (p. ex. error de xarxa): no es mostra res
+      }
+      previsio();
+
+      const ids = { punt: "punt", codi: "codi" };
+      $("form-donacio").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const puntId = parseInt($("punt").value, 10), codi = $("codi").value.trim(), errors = [];
+        if (!puntId) errors.push({ id: "punt", text: "Selecciona on has donat." });
+        if (!/^\d{6}$/.test(codi)) errors.push({ id: "codi", text: "El codi té 6 xifres." });
+        if (mostraErrorsFormulari($("form-donacio"), $("resum-donacio"), errors)) return;
+        try {
+          const nova = await ambCarrega(ev.submitter || $("form-donacio").querySelector("[type=submit]"), "Registrant…", () => API.registrarDonacio({ puntId, codi }));
+          const punts = Number(nova.puntsGenerats) || 0, litres = String(LITRES_PER_DONACIO).replace(".", ",");
+          $("text-confirmacio").textContent = punts > 0
+            ? `Has sumat ${formatNum(punts)} punts i ${litres} litres per a la teva universitat` +
+              (nova.campanya ? ` gràcies a la ${nova.campanya.nom} (x${String(nova.campanya.multiplicador).replace(".", ",")}).` : ".")
+            : `Has sumat ${litres} litres a la classificació per litres. Els punts només compten la primera donació del curs.`;
+          $("form-donacio").closest(".targeta-formulari").hidden = true;   // la donació ja està feta: només es mostra la confirmació
+          $("confirmacio").hidden = false;
+          $("confirmacio").scrollIntoView({ behavior: MOVIMENT_REDUIT ? "auto" : "smooth", block: "center" });
+        } catch (e) {
+          if (gestionaError(e)) return;
+          mostraErrorsFormulari($("form-donacio"), $("resum-donacio"), [{ id: ids[e.camp] || "punt", text: e.message }]);
+        }
+      });
+    });
+
+  </script>
+</body>
+</html>

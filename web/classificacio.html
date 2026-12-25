@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classificació · Campus que donen vida</title>
+  <meta name="description" content="Classificació en directe de les universitats per puntuació proporcional al nombre d'estudiants i per litres de sang recollits.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div class="cap-pagina">
+        <h1>Classificació</h1>
+        <p class="lead">Dues classificacions, actualitzades a partir de les donacions validades durant el <span id="curs-actual">curs</span>.</p>
+        <p class="mt-4"><span class="directe directe--off" id="directe">Connectant…</span></p>
+      </div>
+
+      <div class="classificacio-controls">
+        <div class="pestanyes" role="tablist" aria-label="Tipus de classificació">
+          <button type="button" role="tab" class="pestanya" id="tab-puntuacio" aria-selected="true" aria-controls="panell-classificacio">Per puntuació</button>
+          <button type="button" role="tab" class="pestanya" id="tab-litres" aria-selected="false" aria-controls="panell-classificacio" tabindex="-1">Per litres</button>
+        </div>
+
+        <details class="formula">
+          <summary>Com es calcula la classificació</summary>
+          <ul>
+            <li><strong>Puntuació proporcional:</strong> els punts totals de la universitat dividits pel seu nombre d'estudiants, per cada <span data-regla="puntuacioPer"></span> estudiants. Així una universitat petita pot competir amb una de gran.</li>
+            <li><strong>Punts per donació:</strong> <span data-regla="puntsBase"></span> punts per la <em>primera</em> donació validada de cada estudiant durant el curs, multiplicats pel factor de la campanya activa aquell dia.</li>
+            <li><strong>Donacions següents:</strong> no sumen punts, però sí litres.</li>
+            <li><strong>Litres recollits:</strong> s'estimen a <span data-regla="litresPerDonacio"></span> L per donació validada.</li>
+          </ul>
+        </details>
+      </div>
+
+      <div id="panell-classificacio" role="tabpanel" aria-labelledby="tab-puntuacio" tabindex="0">
+        <div id="estat-carrega"></div>
+        <div class="taula-embolcall" id="embolcall-taula" hidden>
+          <table class="taula" id="taula">
+            <caption id="titol-taula"></caption>
+            <thead id="cap-taula"></thead>
+            <tbody id="cos-taula"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="mt-5 mb-5" id="enllac-donar"></p>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      document.querySelectorAll("[data-regla]").forEach(s => { const v = CDV_CONFIG.regles[s.dataset.regla]; s.textContent = formatNum(v, Number.isInteger(v) ? 0 : 2); });
+      $("enllac-donar").innerHTML = !USUARI ? `<a class="btn btn--primari" href="registre.html">Crea el teu perfil i suma</a>` : USUARI.tipus === "estudiant" ? `<a class="btn btn--primari" href="donacio.html">Registrar una donació</a>` : "";
+      const meva = USUARI && USUARI.tipus === "estudiant" ? USUARI.universitatId : null;
+
+      let dades = null, mode = "puntuacio", anteriors = { puntuacio: new Map(), litres: new Map() };
+      const tabP = $("tab-puntuacio"), tabL = $("tab-litres");
+
+      function pinta(animar) {
+        if (!dades) return;
+        const perLitres = mode === "litres", cls = dades.files;
+        const files = [...cls].sort(perLitres ? (a, b) => b.litresTotals - a.litresTotals || a.nom.localeCompare(b.nom, "ca") : (a, b) => a.posicio - b.posicio);
+        const valor = f => (perLitres ? f.litresTotals : f.puntuacio);
+        const maxim = Math.max(...files.map(valor), 0.0001);
+        const abans = new Map();
+        if (animar) $("cos-taula").querySelectorAll("tr[data-id]").forEach(tr => abans.set(tr.dataset.id, tr.getBoundingClientRect().top));
+
+        $("curs-actual").textContent = "curs " + dades.curs;
+        $("titol-taula").textContent = perLitres ? "Universitats ordenades per litres de sang recollits" : "Universitats ordenades per puntuació proporcional";
+        $("cap-taula").innerHTML = perLitres
+          ? `<tr><th scope="col">Pos.</th><th scope="col">Universitat</th><th scope="col" class="barra-cel"><span class="nomes-lectors">Gràfic</span></th><th scope="col" class="num">Litres</th><th scope="col" class="num">Donacions</th></tr>`
+          : `<tr><th scope="col">Pos.</th><th scope="col">Universitat</th><th scope="col" class="barra-cel"><span class="nomes-lectors">Gràfic</span></th><th scope="col" class="num">Puntuació</th><th scope="col" class="num">Punts totals</th><th scope="col" class="num">Donants</th></tr>`;
+
+        if (files.every(f => f.donacions === 0)) {
+          $("cos-taula").innerHTML = `<tr><td colspan="6" class="buit">Encara no hi ha donacions validades aquest curs. Sigues el primer a donar.</td></tr>`;
+        } else {
+          const ant = anteriors[mode];
+          $("cos-taula").innerHTML = files.map((f, i) => {
+            const pos = i + 1, canvi = animar && ant.has(f.id) && ant.get(f.id) !== valor(f);
+            const cel = perLitres ? `<td class="num"><strong>${formatNum(f.litresTotals, 2)} L</strong></td><td class="num">${formatNum(f.donacions)}</td>`
+              : `<td class="num"><strong>${formatNum(f.puntuacio, 2)}</strong></td><td class="num">${formatNum(f.puntsTotals, 1)}</td><td class="num">${formatNum(f.donants)}</td>`;
+            return `<tr data-id="${f.id}" class="${f.id === meva ? "meva" : ""}${canvi ? " fila-canvi" : ""}">
+              <td class="posicio posicio--${pos}">${pos}</td>
+              <th scope="row"><div class="uni-cel">${logoUni(f.sigla)}<span style="color:${colorUni(f.sigla)}">${esc(f.nom)} <span class="mut petit">(${esc(f.sigla)})</span>${insigniaGuanyadora(f.id)}${f.id === meva ? ' <span class="insignia insignia--curs">La teva</span>' : ""}</span></div></th>
+              <td class="barra-cel"><div class="barra${perLitres ? " barra--or" : ""}" aria-hidden="true"><i style="--w:${(valor(f) / maxim * 100).toFixed(1)}%"></i></div></td>${cel}</tr>`;
+          }).join("");
+          // Animació de reordenació (FLIP): cada fila llisca de la posició antiga a la nova
+          if (animar && !MOVIMENT_REDUIT) $("cos-taula").querySelectorAll("tr[data-id]").forEach(tr => {
+            const antic = abans.get(tr.dataset.id); if (antic === undefined) return;
+            const d = antic - tr.getBoundingClientRect().top;
+            if (Math.abs(d) > 1) tr.animate([{ transform: `translateY(${d}px)` }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(.22,.8,.3,1)" });
+          });
+        }
+        anteriors[mode] = new Map(files.map(f => [f.id, valor(f)]));
+      }
+
+      function marcaDirecte(ok) {
+        const el = $("directe"), hora = new Date().toLocaleTimeString("ca-ES");
+        el.className = "directe" + (ok ? "" : " directe--off");
+        el.textContent = ok ? `En directe · actualitzat a les ${hora}` : `Sense connexió · últim canvi a les ${hora}`;
+      }
+
+      async function carrega(silenciosa) {
+        if (!silenciosa) { esquelet($("estat-carrega"), 5); $("embolcall-taula").hidden = true; }
+        try {
+          dades = await API.classificacio();
+          $("estat-carrega").innerHTML = ""; $("estat-carrega").removeAttribute("aria-busy"); $("embolcall-taula").hidden = false;
+          pinta(silenciosa); marcaDirecte(true);
+        } catch (e) {
+          if (silenciosa) { marcaDirecte(false); return; }
+          mostraError($("estat-carrega"), e, () => carrega(false)); marcaDirecte(false);
+        }
+      }
+
+      function activa(nou) {
+        mode = nou; const p = nou === "puntuacio";
+        tabP.setAttribute("aria-selected", p); tabL.setAttribute("aria-selected", !p);
+        tabP.tabIndex = p ? 0 : -1; tabL.tabIndex = p ? -1 : 0;
+        $("panell-classificacio").setAttribute("aria-labelledby", p ? "tab-puntuacio" : "tab-litres");
+        pinta(false);
+      }
+      tabP.addEventListener("click", () => activa("puntuacio"));
+      tabL.addEventListener("click", () => activa("litres"));
+      [tabP, tabL].forEach(t => t.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { const c = t === tabP ? tabL : tabP; c.click(); c.focus(); } }));
+
+      await carrega(false);
+      API.subscriu(() => carrega(true));      // temps real: es refresca sola quan hi ha donacions noves
+    });
+
+  </script>
+</body>
+</html>

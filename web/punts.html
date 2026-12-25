@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Punts de donació i calendari · Campus que donen vida</title>
+  <meta name="description" content="On donar sang, calendari de campanyes i consells abans de donar.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+    <div class="contenidor">
+
+      <div class="cap-pagina">
+        <h1>On i quan donar sang</h1>
+        <p class="lead">Punts de donació, calendari de campanyes i què has de saber abans d'anar-hi.</p>
+      </div>
+
+      <div class="dues-columnes seccio" style="align-items:start">
+        <section aria-labelledby="t-calendari">
+          <h2 id="t-calendari" class="mb-4">Calendari de campanyes</h2>
+          <div class="calendari">
+            <div class="calendari-cap">
+              <button type="button" class="btn btn--secundari btn--petit" id="mes-anterior" aria-label="Mes anterior">‹</button>
+              <h3 id="titol-mes" aria-live="polite"></h3>
+              <button type="button" class="btn btn--secundari btn--petit" id="mes-seguent" aria-label="Mes següent">›</button>
+            </div>
+            <table id="cal-taula">
+              <caption class="nomes-lectors" id="cal-caption"></caption>
+              <thead>
+                <tr><th scope="col" abbr="dilluns">Dl</th><th scope="col" abbr="dimarts">Dt</th><th scope="col" abbr="dimecres">Dc</th><th scope="col" abbr="dijous">Dj</th><th scope="col" abbr="divendres">Dv</th><th scope="col" abbr="dissabte">Ds</th><th scope="col" abbr="diumenge">Dg</th></tr>
+              </thead>
+              <tbody id="cal-cos"></tbody>
+            </table>
+            <div class="llegenda">
+              <span><i class="l-camp" aria-hidden="true"></i> Dia de campanya</span>
+              <span><i class="l-avui" aria-hidden="true"></i> Avui</span>
+            </div>
+          </div>
+          <div class="mt-5">
+            <div class="calendari-resultats mb-4">
+              <h3 id="t-campanyes" aria-live="polite">Campanyes d'aquest mes</h3>
+              <button type="button" class="enllac-boto" id="tot-el-mes" hidden>Tot el mes</button>
+            </div>
+            <ul class="llista-campanyes" id="camp-mes" aria-labelledby="t-campanyes">
+              <li class="mut">Carregant les campanyes…</li>
+            </ul>
+            <p class="mt-5"><a class="btn btn--secundari" href="campanyes.html">Totes les campanyes</a></p>
+          </div>
+        </section>
+
+        <section aria-labelledby="t-consells">
+          <h2 id="t-consells" class="mb-4">Abans de donar</h2>
+          <div class="graella">
+            <div class="targeta"><h3>El dia abans</h3><p>Dorm bé, sopa lleuger i evita l'alcohol.</p></div>
+            <div class="targeta"><h3>El mateix dia</h3><p>Esmorza o menja amb normalitat i beu aigua abundant.</p></div>
+            <div class="targeta"><h3>Al centre</h3><p>Porta el DNI o un document identificatiu. El personal et farà un breu qüestionari de salut.</p></div>
+          </div>
+          <p class="mut mt-5">Per donar sang cal tenir 18 anys o més i pesar més de 50 kg. El personal sanitari és qui decideix, en cada cas, si pots donar.</p>
+        </section>
+      </div>
+
+      <section class="seccio" aria-labelledby="t-punts">
+        <h2 id="t-punts" class="mb-2">Punts de donació</h2>
+        <p class="intro mut">El Banc de Sang i Teixits no espera que vagis a donar: porta les campanyes a hospitals, universitats i espais públics, amb unitats mòbils.</p>
+        <div id="punts"></div>
+        <div class="alerta alerta--avis mt-5">
+          <span data-icon="info"></span>
+          <p>Dades orientatives. Consulta els horaris actualitzats i reserva cita al web oficial: <a data-web href="https://www.bancsang.net" target="_blank" rel="noopener" style="text-decoration:underline">bancsang.net</a>.</p>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+    document.addEventListener("cdv:llest", () => {
+      const $ = id => document.getElementById(id);
+      const webUnitatsMobils = "https://www.bancsang.net/ca/donacions/sang/calendari-de-recollida/";
+
+      function targetaPunt(p) {
+        const iconaPunt = `<span class="punt-icona">${icona(p.tipus === "Hospital" ? "building" : "map", 22)}</span>`;
+        const titol = `<p class="tipus">${esc(p.tipus)}</p><h3>${esc(p.nom)}</h3>`;
+        if (p.tipus === "Unitat mòbil") {
+          return `<li><a class="punt punt--enllac" href="${webUnitatsMobils}">${iconaPunt}
+            <div>${titol}<p>Adreces i horaris de les campanyes de donació.</p>
+              <span class="punt-accio">Consulta el calendari oficial ${icona("arrow", 16)}</span>
+            </div></a></li>`;
+        }
+        return `<li class="punt">${iconaPunt}
+          <div>${titol}<p>${esc(p.adreca)}</p><p>${esc(p.horari)}</p></div></li>`;
+      }
+
+      async function carregaPunts() {
+        const llistaPunts = $("punts");
+        esquelet(llistaPunts, 3);
+        try {
+          const punts = await API.punts();
+          llistaPunts.removeAttribute("aria-busy");
+          llistaPunts.innerHTML = `<ul class="graella graella--2">${punts.map(targetaPunt).join("")}</ul>`;
+        } catch (e) { mostraError(llistaPunts, e, carregaPunts); }
+      }
+
+      // Calendari
+      const ara = new Date();
+      let any = ara.getFullYear(), mes = ara.getMonth();
+      let campanyes = null;
+      let diaSeleccionat = "";
+
+      function pintaLlistaCampanyes() {
+        $("t-campanyes").textContent = diaSeleccionat ? `Campanyes del ${formatData(diaSeleccionat)}` : "Campanyes d'aquest mes";
+        $("tot-el-mes").hidden = !diaSeleccionat;
+        if (!campanyes) return;
+        const inici = diaSeleccionat || dataIso(any, mes + 1, 1);
+        const fi = diaSeleccionat || dataIso(any, mes + 1, new Date(any, mes + 1, 0).getDate());
+        const llista = campanyes.filter(c => c.dataInici <= fi && c.dataFi >= inici);
+        $("camp-mes").innerHTML = llista.length ? llista.map(c => `
+          <li class="campanya" style="grid-template-columns:auto 1fr"><div class="campanya-mult" aria-hidden="true" style="font-size:2.4rem">x${String(c.multiplicador).replace(".", ",")}</div>
+            <div><h4>${esc(c.nom)}</h4><p class="dates">Del ${formatData(c.dataInici)} al ${formatData(c.dataFi)}</p></div></li>`).join("") : `<li class="mut">No hi ha campanyes aquest mes.</li>`;
+      }
+
+      function pintaCalendari() {
+        const nomMes = new Date(any, mes, 1).toLocaleDateString("ca-ES", { month: "long", year: "numeric" });
+        $("titol-mes").textContent = nomMes; $("cal-caption").textContent = "Calendari de " + nomMes;
+        const primer = (new Date(any, mes, 1).getDay() + 6) % 7, dies = new Date(any, mes + 1, 0).getDate(), dAvui = avui();
+        let html = "", dia = 1 - primer;
+        while (dia <= dies) {
+          html += "<tr>";
+          for (let i = 0; i < 7; i++, dia++) {
+            if (dia < 1 || dia > dies) { html += `<td class="dia-buit"></td>`; continue; }
+            const iso = dataIso(any, mes + 1, dia);
+            const actual = iso === dAvui ? ' aria-current="date"' : "";
+            const esCampanya = campanyes?.some(c => iso >= c.dataInici && iso <= c.dataFi);
+            if (esCampanya) {
+              html += `<td><button type="button" class="dia-camp${actual ? " dia-avui" : ""}" data-dia="${iso}"
+                aria-label="${formatData(iso)}, dia de campanya" aria-pressed="${iso === diaSeleccionat}"${actual}>${dia}</button></td>`;
+            } else {
+              html += `<td${actual ? ` class="dia-avui"${actual}` : ""}>${dia}</td>`;
+            }
+          }
+          html += "</tr>";
+        }
+        $("cal-cos").innerHTML = html;
+        pintaLlistaCampanyes();
+      }
+
+      function seleccionaDia(boto) {
+        const anterior = $("cal-cos").querySelector('[aria-pressed="true"]');
+        anterior?.setAttribute("aria-pressed", "false");
+        const nou = boto === anterior ? null : boto;
+        nou?.setAttribute("aria-pressed", "true");
+        diaSeleccionat = nou?.dataset.dia || "";
+        pintaLlistaCampanyes();
+      }
+
+      function mouMes(diferencia) {
+        const data = new Date(any, mes + diferencia, 1);
+        any = data.getFullYear();
+        mes = data.getMonth();
+        diaSeleccionat = "";
+        pintaCalendari();
+      }
+
+      $("cal-cos").addEventListener("click", event => {
+        const boto = event.target.closest("button[data-dia]");
+        if (boto) seleccionaDia(boto);
+      });
+      $("tot-el-mes").addEventListener("click", () => {
+        $("cal-cos").querySelector('[aria-pressed="true"]')?.focus();
+        seleccionaDia(null);
+      });
+      $("mes-anterior").addEventListener("click", () => mouMes(-1));
+      $("mes-seguent").addEventListener("click", () => mouMes(1));
+
+      pintaCalendari();
+      carregaPunts();
+      API.campanyes().then(c => {
+        campanyes = c.filter(x => x.activa);
+        pintaCalendari();
+      }).catch(() => {
+        $("camp-mes").innerHTML = `<li class="mut">No s'han pogut carregar les campanyes.</li>`;
+      });
+    });
+  </script>
+</body>
+</html>

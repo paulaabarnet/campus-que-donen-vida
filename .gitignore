@@ -1,0 +1,19 @@
+# Java, Maven and local environment
+**/target/
+.env
+.env.*
+!.env.example
+*.log
+
+# Base de datos local (contiene cuentas de personas): nunca se sube
+*.db
+*.db-journal
+*.sqlite
+*.dump
+*.sql.gz
+
+# Editor y sistema
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

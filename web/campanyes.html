@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campanyes · Campus que donen vida</title>
+  <meta name="description" content="Campanyes especials amb bonificació de punts en períodes concrets del curs acadèmic.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div class="cap-pagina">
+        <h1>Campanyes</h1>
+        <p class="lead">Durant una campanya, la primera donació validada del curs suma més punts. És el moment ideal per donar i fer pujar la teva universitat.</p>
+      </div>
+
+      <div id="blocs"><div class="esquelet"><i></i><i></i></div></div>
+
+      <section class="seccio" id="gestio" aria-labelledby="t-nova" hidden>
+        <h2 id="t-nova" class="mb-4">Crear una campanya</h2>
+        <div class="targeta-formulari" style="max-width:640px">
+          <div id="resum-camp" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+          <form id="form-camp" class="formulari" novalidate>
+            <div class="camp"><label for="c-nom">Nom <span class="req" aria-hidden="true">*</span></label><input type="text" id="c-nom" required><span class="error-camp" id="c-nom-err" hidden></span></div>
+            <div class="graella graella--2" style="gap:var(--e4)">
+              <div class="camp"><label for="c-inici">Data d'inici <span class="req" aria-hidden="true">*</span></label><input type="date" id="c-inici" required><span class="error-camp" id="c-inici-err" hidden></span></div>
+              <div class="camp"><label for="c-fi">Data de fi <span class="req" aria-hidden="true">*</span></label><input type="date" id="c-fi" required><span class="error-camp" id="c-fi-err" hidden></span></div>
+            </div>
+            <div class="camp">
+              <label for="c-mult">Multiplicador de punts <span class="req" aria-hidden="true">*</span></label>
+              <input type="number" id="c-mult" min="1" max="5" step="0.5" value="1.5" required inputmode="decimal" aria-describedby="c-mult-ajuda">
+              <span class="ajuda" id="c-mult-ajuda">Entre 1 i 5. Per exemple, 2 duplica els punts.</span>
+              <span class="error-camp" id="c-mult-err" hidden></span>
+            </div>
+            <div class="camp"><label for="c-desc">Descripció</label><textarea id="c-desc"></textarea></div>
+            <button type="submit" class="btn btn--primari">Crea la campanya</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      const admin = USUARI && USUARI.tipus === "admin";
+      if (admin) $("gestio").hidden = false;
+
+      const mult = m => "x" + String(m).replace(".", ",");
+      const ESTATS = { "en-curs": ["En curs", "insignia--curs"], "propera": ["Propera", "insignia--propera"], "finalitzada": ["Finalitzada", "insignia--final"], "desactivada": ["Desactivada", "insignia--off"] };
+      let campanyes = [];
+
+      function targeta(c) {
+        const estat = estatCampanya(c), [text, cls] = ESTATS[estat];
+        const accio = admin ? `<button type="button" class="btn btn--secundari btn--petit" data-camp="${c.id}">${c.activa ? "Desactiva" : "Activa"}</button>` : "";
+        return `<article class="campanya${estat === "en-curs" ? " campanya--curs" : ""}" aria-label="${esc(c.nom)}">
+          <div class="campanya-mult" aria-hidden="true">${mult(c.multiplicador)}<small>punts</small></div>
+          <div><h3>${esc(c.nom)}</h3><p class="dates">Del ${formatData(c.dataInici)} al ${formatData(c.dataFi)}</p>
+            ${c.descripcio ? `<p style="margin-top:var(--e2)">${esc(c.descripcio)}</p>` : ""}<p class="nomes-lectors">Multiplicador de punts: ${mult(c.multiplicador)}</p></div>
+          <div class="campanya-accions"><span class="insignia ${cls}">${text}</span>${accio}</div></article>`;
+      }
+
+      function pinta() {
+        const grups = [["En curs", "en-curs", "Ara mateix no hi ha cap campanya en curs."], ["Properes", "propera", "No hi ha campanyes programades."], ["Finalitzades i desactivades", null, ""]];
+        $("blocs").innerHTML = grups.map(([titol, estat, buit], i) => {
+          const llista = campanyes.filter(c => estat ? estatCampanya(c) === estat : ["finalitzada", "desactivada"].includes(estatCampanya(c)));
+          if (!llista.length && !estat) return "";
+          return `<section class="seccio" aria-labelledby="g${i}"><h2 id="g${i}" class="mb-4">${titol}</h2>
+            ${llista.length ? `<div class="llista-campanyes">${llista.map(targeta).join("")}</div>` : `<p class="mut">${buit} <a href="punts.html" style="text-decoration:underline">Consulta el calendari</a>.</p>`}</section>`;
+        }).join("");
+      }
+
+      async function carrega() {
+        esquelet($("blocs"), 2);
+        try { campanyes = await API.campanyes(); $("blocs").removeAttribute("aria-busy"); pinta(); }
+        catch (e) { mostraError($("blocs"), e, carrega); }
+      }
+
+      $("blocs").addEventListener("click", async ev => {
+        const b = ev.target.closest("button[data-camp]");
+        if (!b || !admin) return;
+        const c = campanyes.find(x => x.id === parseInt(b.dataset.camp, 10));
+        try { await ambCarrega(b, "Desant…", () => API.canviarEstatCampanya(c.id, !c.activa)); await carrega(); avisa(`${c.nom} ${c.activa ? "desactivada" : "activada"}.`); }
+        catch (e) { avisa(e.message); }
+      });
+
+      const ids = { nom: "c-nom", inici: "c-inici", fi: "c-fi", mult: "c-mult" };
+      $("form-camp").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const d = { nom: $("c-nom").value, dataInici: $("c-inici").value, dataFi: $("c-fi").value, multiplicador: parseFloat($("c-mult").value), descripcio: $("c-desc").value };
+        const errors = [];
+        if (!d.nom.trim()) errors.push({ id: "c-nom", text: "Escriu el nom de la campanya." });
+        if (!d.dataInici) errors.push({ id: "c-inici", text: "Indica la data d'inici." });
+        if (!d.dataFi) errors.push({ id: "c-fi", text: "Indica la data de fi." });
+        else if (d.dataInici && d.dataFi < d.dataInici) errors.push({ id: "c-fi", text: "La data de fi ha de ser igual o posterior a la d'inici." });
+        if (!(d.multiplicador >= 1 && d.multiplicador <= 5)) errors.push({ id: "c-mult", text: "El multiplicador ha de ser entre 1 i 5." });
+        if (mostraErrorsFormulari($("form-camp"), $("resum-camp"), errors)) return;
+        try {
+          await ambCarrega(ev.submitter || $("form-camp").querySelector("[type=submit]"), "Creant…", () => API.crearCampanya(d));
+          $("form-camp").reset(); $("c-mult").value = "1.5";
+          await carrega(); avisa(`Campanya «${d.nom}» creada.`);
+        } catch (e) { if (!gestionaError(e)) mostraErrorsFormulari($("form-camp"), $("resum-camp"), [{ id: ids[e.camp] || "c-nom", text: e.message }]); }
+      });
+
+      carrega();
+    });
+
+  </script>
+</body>
+</html>

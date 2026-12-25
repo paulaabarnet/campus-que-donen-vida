@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crea el teu perfil · Campus que donen vida</title>
+  <meta name="description" content="Crea el teu perfil de donant i representa la teva universitat a la classificació.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="auth">
+      <div class="auth-forma">
+        <div class="auth-forma-in" id="contingut-auth">
+          <h1>Crea el teu perfil</h1>
+          <p class="lead">Triaràs la universitat que representes. Et porta menys d'un minut.</p>
+
+          <div id="resum-registre" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+          <form id="form-registre" class="formulari" novalidate>
+            <div class="graella graella--2" style="gap:var(--e4)">
+              <div class="camp">
+                <label for="r-nom">Nom <span class="req" aria-hidden="true">*</span></label>
+                <input type="text" id="r-nom" name="nom" autocomplete="given-name" required>
+                <span class="error-camp" id="r-nom-err" hidden></span>
+              </div>
+              <div class="camp">
+                <label for="r-cognom">Cognoms <span class="req" aria-hidden="true">*</span></label>
+                <input type="text" id="r-cognom" name="cognom" autocomplete="family-name" required>
+                <span class="error-camp" id="r-cognom-err" hidden></span>
+              </div>
+            </div>
+            <div class="camp">
+              <label for="r-email">Correu electrònic <span class="req" aria-hidden="true">*</span></label>
+              <input type="email" id="r-email" name="email" autocomplete="email" inputmode="email" required>
+              <span class="error-camp" id="r-email-err" hidden></span>
+            </div>
+            <div class="camp">
+              <label for="r-uni">Universitat que representaràs <span class="req" aria-hidden="true">*</span></label>
+              <select id="r-uni" name="universitat" required aria-describedby="r-uni-ajuda"><option value="">Carregant…</option></select>
+              <span class="ajuda" id="r-uni-ajuda">Els teus punts compten per a aquesta universitat. Després no es podrà canviar si ja tens donacions validades.</span>
+              <span class="error-camp" id="r-uni-err" hidden></span>
+            </div>
+            <div class="camp">
+              <label for="r-pass">Contrasenya <span class="req" aria-hidden="true">*</span></label>
+              <div class="camp-contrasenya">
+                <input type="password" id="r-pass" name="contrasenya" autocomplete="new-password" minlength="8" required aria-describedby="r-pass-ajuda">
+                <button type="button" data-mostra="r-pass" aria-controls="r-pass">Mostra</button>
+              </div>
+              <span class="ajuda" id="r-pass-ajuda">Mínim 8 caràcters. Pots enganxar-la des d'un gestor de contrasenyes.</span>
+              <span class="error-camp" id="r-pass-err" hidden></span>
+            </div>
+            <button type="submit" class="btn btn--primari btn--bloc">Crea el compte</button>
+          </form>
+          <p class="auth-alternativa">Ja tens compte? <a class="btn btn--secundari btn--petit" href="acces.html">Entra</a></p>
+        </div>
+      </div>
+      <aside class="auth-panell" aria-label="Per què crear un perfil">
+        <h2>Què guanyes amb el perfil</h2>
+        <ul class="llista-punts">
+          <li><span data-icon="trophy"></span><p>Representes la teva universitat a la classificació.</p></li>
+          <li><span data-icon="clock"></span><p>Tens el teu historial de donacions sempre a mà.</p></li>
+          <li><span data-icon="map"></span><p>Veus on i quan donar, amb el calendari de campanyes.</p></li>
+          <li><span data-icon="heart"></span><p>Ajudes a renovar la generació de donants de sang.</p></li>
+        </ul>
+
+        <div class="auth-marcador" aria-labelledby="t-mini">
+          <h3 id="t-mini">Ara mateix a la classificació</h3>
+          <ol id="mini-marcador" class="marcador-llista-mini"><li class="mut">Carregant…</li></ol>
+          <a class="auth-enllac" href="classificacio.html">Veure-la sencera</a>
+        </div>
+      </aside>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      const correuValid = c => /^\S+@\S+\.\S+$/.test(c.trim());
+      // Només fitxers propis .html (evita redireccions obertes)
+      const desti = (tipus) => { const n = new URLSearchParams(location.search).get("next"); return n && /^[a-z]+\.html$/.test(n) ? n : (tipus === "admin" ? "estadistiques.html" : "perfil.html"); };
+
+      document.querySelectorAll("[data-mostra]").forEach(b => b.addEventListener("click", () => {
+        const inp = $(b.dataset.mostra), amagada = inp.type === "password";
+        inp.type = amagada ? "text" : "password"; b.textContent = amagada ? "Amaga" : "Mostra";
+      }));
+
+      async function miniMarcador() {
+        const el = $("mini-marcador"); if (!el) return;
+        try {
+          const cl = await API.classificacio(), maxim = Math.max(...cl.files.map(c => c.puntuacio), 1);
+          el.innerHTML = cl.files.slice(0, 3).map(c => `<li class="marcador-fila"><span class="marcador-pos">${c.posicio}</span>
+            <span><span class="marcador-nom">${esc(c.nom)}</span><span class="marcador-barra" aria-hidden="true"><i style="--w:${(c.puntuacio / maxim * 100).toFixed(1)}%"></i></span></span>
+            <span class="marcador-punts">${formatNum(c.puntuacio, 1)}</span></li>`).join("");
+        } catch (e) { el.closest(".auth-marcador").hidden = true; }
+      }
+      miniMarcador();
+
+      if (USUARI) { location.replace(USUARI.tipus === "admin" ? "estadistiques.html" : "perfil.html"); return; }
+      try { omplirUniversitats($("r-uni"), await API.universitats()); }
+      catch (e) { $("r-uni").innerHTML = `<option value="">No s'han pogut carregar</option>`; }
+
+      const idsRegistre = { nom: "r-nom", cognom: "r-cognom", email: "r-email", universitat: "r-uni", contrasenya: "r-pass" };
+      $("form-registre").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const d = { nom: $("r-nom").value, cognom: $("r-cognom").value, email: $("r-email").value, contrasenya: $("r-pass").value, universitatId: parseInt($("r-uni").value, 10) };
+        const errors = [];
+        if (!d.nom.trim()) errors.push({ id: "r-nom", text: "Escriu el teu nom." });
+        if (!d.cognom.trim()) errors.push({ id: "r-cognom", text: "Escriu els teus cognoms." });
+        if (!d.email.trim()) errors.push({ id: "r-email", text: "Escriu el teu correu electrònic." });
+        else if (!correuValid(d.email)) errors.push({ id: "r-email", text: "El correu no sembla vàlid. Exemple: nom@universitat.cat" });
+        if (!d.universitatId) errors.push({ id: "r-uni", text: "Selecciona la universitat que representaràs." });
+        if (d.contrasenya.length < 8) errors.push({ id: "r-pass", text: "La contrasenya ha de tenir almenys 8 caràcters." });
+        if (mostraErrorsFormulari($("form-registre"), $("resum-registre"), errors)) return;
+        try {
+          await ambCarrega(ev.submitter || $("form-registre").querySelector("[type=submit]"), "Creant el compte…", () => API.registrar(d));
+          location.href = "perfil.html?nou";
+        } catch (e) { mostraErrorsFormulari($("form-registre"), $("resum-registre"), [{ id: idsRegistre[e.camp] || "r-email", text: e.message }]); }
+      });
+    });
+
+  </script>
+</body>
+</html>

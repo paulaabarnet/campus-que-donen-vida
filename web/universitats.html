@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Universitats · Campus que donen vida</title>
+  <meta name="description" content="Gestió de les universitats participants i del seu nombre d'estudiants.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div id="vista-acces" class="avis-acces" hidden>
+        <h1>Accés restringit</h1>
+        <p data-missatge>La gestió d'universitats és només per al personal del Banc de Sang i Teixits.</p>
+        <div class="accions" data-botons><a class="btn btn--primari" href="acces.html?next=universitats.html">Entrar</a></div>
+      </div>
+
+      <div id="vista-admin" hidden>
+        <div class="cap-pagina">
+          <h1>Universitats</h1>
+          <p class="lead">Les universitats que competeixen i el seu nombre d'estudiants. Aquest nombre és el denominador de la puntuació proporcional: cal mantenir-lo actualitzat.</p>
+        </div>
+
+        <div id="resum-uni" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+        <div class="taula-embolcall" id="llista-uni"><div class="esquelet" style="padding:var(--e4)"><i></i><i></i><i></i></div></div>
+
+        <section class="seccio mt-6" aria-labelledby="t-nova-uni">
+          <h2 id="t-nova-uni" class="mb-4" style="font-size:1.3rem">Afegir una universitat</h2>
+          <form id="form-nova" class="taula-embolcall" novalidate style="overflow:visible"></form>
+        </section>
+      </div>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      if (!requerirRol("admin", "La gestió d'universitats és només per al personal del Banc de Sang i Teixits.")) return;
+      $("vista-admin").hidden = false;
+
+      const fila = (u, n) => `
+        <div class="fila-edita" data-fila="${n}">
+          <div class="camp"><label for="u${n}-nom">Nom</label><input type="text" id="u${n}-nom" value="${esc(u.nom || "")}" required></div>
+          <div class="camp"><label for="u${n}-sigla">Sigla</label><input type="text" id="u${n}-sigla" value="${esc(u.sigla || "")}" required></div>
+          <div class="camp"><label for="u${n}-ciutat">Ciutat</label><input type="text" id="u${n}-ciutat" value="${esc(u.ciutat || "")}"></div>
+          <div class="camp"><label for="u${n}-num">Estudiants</label><input type="number" id="u${n}-num" min="1" step="1" inputmode="numeric" value="${u.numEstudiants || ""}" required></div>
+          <button type="submit" class="btn btn--secundari btn--petit" data-desa="${n}"${u.id ? ` data-id="${u.id}"` : ""} aria-label="${u.id ? "Desa els canvis de " + esc(u.nom) : "Afegeix la universitat"}">${u.id ? "Desa" : "Afegeix"}</button>
+        </div>`;
+
+      async function carrega() {
+        esquelet($("llista-uni"), 3);
+        try {
+          const unis = await API.universitats();
+          $("llista-uni").removeAttribute("aria-busy");
+          $("llista-uni").innerHTML = unis.map((u, i) => `<form data-form novalidate>${fila(u, i)}</form>`).join("");
+          $("form-nova").innerHTML = fila({}, "n");
+        } catch (e) { if (!gestionaError(e)) mostraError($("llista-uni"), e, carrega); }
+      }
+
+      async function desa(contenidor, boto) {
+        const n = boto.dataset.desa, id = boto.dataset.id ? parseInt(boto.dataset.id, 10) : null;
+        const d = { id, nom: $(`u${n}-nom`).value, sigla: $(`u${n}-sigla`).value, ciutat: $(`u${n}-ciutat`).value, numEstudiants: parseInt($(`u${n}-num`).value, 10) };
+        const errors = [];
+        if (!d.nom.trim()) errors.push({ id: `u${n}-nom`, text: "Escriu el nom de la universitat." });
+        if (!d.sigla.trim()) errors.push({ id: `u${n}-sigla`, text: "Escriu la sigla." });
+        if (!(d.numEstudiants > 0)) errors.push({ id: `u${n}-num`, text: "El nombre d'estudiants ha de ser més gran que zero." });
+        if (mostraErrorsFormulari(contenidor, $("resum-uni"), errors)) return;
+        try {
+          await ambCarrega(boto, "Desant…", () => API.desarUniversitat(d));
+          avisa(id ? `«${d.nom}» actualitzada.` : `«${d.nom}» afegida.`);
+          await carrega();
+        } catch (e) { if (!gestionaError(e)) mostraErrorsFormulari(contenidor, $("resum-uni"), [{ id: `u${n}-nom`, text: e.message }]); }
+      }
+      document.addEventListener("submit", ev => {
+        const b = ev.target.querySelector("[data-desa]"); if (!b) return;
+        ev.preventDefault(); desa(ev.target, b);
+      });
+      carrega();
+    });
+
+  </script>
+</body>
+</html>

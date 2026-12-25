@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El meu compte · Campus que donen vida</title>
+  <meta name="description" content="Gestiona les teves dades, la contrasenya i el control sobre el teu compte.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div id="vista-acces" class="avis-acces" hidden>
+        <h1>El teu compte</h1>
+        <p data-missatge>Entra per gestionar les teves dades.</p>
+        <div class="accions" data-botons><a class="btn btn--primari" href="acces.html?next=compte.html">Entrar</a><a class="btn btn--secundari" href="registre.html">Crear compte</a></div>
+      </div>
+
+      <div id="vista-compte" hidden>
+        <div class="cap-pagina">
+          <h1>El meu compte</h1>
+          <p class="lead">Les teves dades, la contrasenya i el control sobre què en fem.</p>
+        </div>
+
+        <div class="dues-col-form seccio">
+          <section class="targeta-formulari" aria-labelledby="t-dades">
+            <h2 id="t-dades" class="mb-4" style="font-size:1.3rem">Dades personals</h2>
+            <div id="resum-perfil" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+            <form id="form-perfil" class="formulari" novalidate>
+              <div class="camp"><label for="p-nom">Nom</label><input type="text" id="p-nom" autocomplete="given-name" required><span class="error-camp" id="p-nom-err" hidden></span></div>
+              <div class="camp"><label for="p-cognom">Cognoms</label><input type="text" id="p-cognom" autocomplete="family-name" required><span class="error-camp" id="p-cognom-err" hidden></span></div>
+              <div class="camp"><label for="p-email">Correu electrònic</label><input type="email" id="p-email" readonly aria-describedby="p-email-ajuda"><span class="ajuda" id="p-email-ajuda">Per canviar-lo, contacta amb el servei.</span></div>
+              <div class="camp"><label for="p-uni">Universitat</label><select id="p-uni"></select><span class="ajuda" id="p-uni-ajuda">Només es pot canviar abans de tenir donacions validades.</span><span class="error-camp" id="p-uni-err" hidden></span></div>
+              <button type="submit" class="btn btn--primari">Desa els canvis</button>
+            </form>
+          </section>
+
+          <section class="targeta-formulari" aria-labelledby="t-pass">
+            <h2 id="t-pass" class="mb-4" style="font-size:1.3rem">Contrasenya</h2>
+            <div id="resum-pass" class="resum-errors mb-4" role="alert" tabindex="-1" hidden></div>
+            <form id="form-pass" class="formulari" novalidate>
+              <div class="camp"><label for="c-actual">Contrasenya actual</label><input type="password" id="c-actual" autocomplete="current-password" required><span class="error-camp" id="c-actual-err" hidden></span></div>
+              <div class="camp"><label for="c-nova">Nova contrasenya</label><input type="password" id="c-nova" autocomplete="new-password" minlength="8" required aria-describedby="c-nova-ajuda"><span class="ajuda" id="c-nova-ajuda">Mínim 8 caràcters.</span><span class="error-camp" id="c-nova-err" hidden></span></div>
+              <button type="submit" class="btn btn--primari">Canvia la contrasenya</button>
+            </form>
+          </section>
+        </div>
+
+        <section class="seccio" aria-labelledby="t-dret">
+          <h2 id="t-dret" class="mb-4">Les teves dades, sota el teu control</h2>
+          <div class="graella graella--2">
+            <div class="targeta">
+              <h3>Descarrega les teves dades</h3>
+              <p>Un fitxer amb el teu perfil i l'historial de donacions, en format JSON.</p>
+              <p class="mt-4"><button type="button" class="btn btn--secundari" id="btn-exporta"><span data-icon="download" data-mida="18"></span>Descarrega</button></p>
+            </div>
+            <div class="zona-perill">
+              <h2>Elimina el compte</h2>
+              <p>S'esborraran el teu perfil i l'historial de donacions. Els punts que hagis aportat deixaran de comptar a la classificació. No es pot desfer.</p>
+              <p class="mt-4"><button type="button" class="btn btn--perill" id="btn-elimina"><span data-icon="trash" data-mida="18"></span>Elimina el meu compte</button></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      if (!requerirRol("estudiant", "Aquest compte és del personal. La gestió de comptes de persones donants es fa a «Persones».")) return;
+      $("vista-compte").hidden = false;
+
+      let perfil;
+      try {
+        const [p, unis] = await Promise.all([API.perfil(), API.universitats()]);
+        perfil = p;
+        omplirUniversitats($("p-uni"), unis, "Selecciona la universitat");
+        $("p-nom").value = p.usuari.nom; $("p-cognom").value = p.usuari.cognom; $("p-email").value = p.usuari.email; $("p-uni").value = p.usuari.universitatId;
+        if (p.donacions.some(d => d.validada)) { $("p-uni").disabled = true; }
+      } catch (e) { if (!gestionaError(e)) mostraError($("vista-compte"), e, () => location.reload()); return; }
+
+      const ids = { nom: "p-nom", cognom: "p-cognom", universitat: "p-uni" };
+      $("form-perfil").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const errors = [];
+        if (!$("p-nom").value.trim()) errors.push({ id: "p-nom", text: "Escriu el teu nom." });
+        if (!$("p-cognom").value.trim()) errors.push({ id: "p-cognom", text: "Escriu els teus cognoms." });
+        if (mostraErrorsFormulari($("form-perfil"), $("resum-perfil"), errors)) return;
+        try {
+          await ambCarrega(ev.submitter || $("form-perfil").querySelector("[type=submit]"), "Desant…", () => API.actualitzarPerfil({ nom: $("p-nom").value, cognom: $("p-cognom").value, universitatId: parseInt($("p-uni").value, 10) }));
+          avisa("Dades desades.");
+        } catch (e) { if (!gestionaError(e)) mostraErrorsFormulari($("form-perfil"), $("resum-perfil"), [{ id: ids[e.camp] || "p-nom", text: e.message }]); }
+      });
+
+      const idsPass = { actual: "c-actual", nova: "c-nova" };
+      $("form-pass").addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const errors = [];
+        if (!$("c-actual").value) errors.push({ id: "c-actual", text: "Escriu la contrasenya actual." });
+        if ($("c-nova").value.length < 8) errors.push({ id: "c-nova", text: "La nova contrasenya ha de tenir almenys 8 caràcters." });
+        if (mostraErrorsFormulari($("form-pass"), $("resum-pass"), errors)) return;
+        try {
+          await ambCarrega(ev.submitter || $("form-pass").querySelector("[type=submit]"), "Canviant…", () => API.canviarContrasenya({ actual: $("c-actual").value, nova: $("c-nova").value }));
+          $("form-pass").reset(); avisa("Contrasenya canviada.");
+        } catch (e) { if (!gestionaError(e)) mostraErrorsFormulari($("form-pass"), $("resum-pass"), [{ id: idsPass[e.camp] || "c-actual", text: e.message }]); }
+      });
+
+      $("btn-exporta").addEventListener("click", async ev => {
+        try {
+          const dades = await ambCarrega(ev.currentTarget, "Preparant…", () => API.exportarMevesDades());
+          descarrega("les-meves-dades.json", JSON.stringify(dades, null, 2), "application/json");
+          avisa("Fitxer descarregat.");
+        } catch (e) { if (!gestionaError(e)) avisa(e.message); }
+      });
+
+      $("btn-elimina").addEventListener("click", async () => {
+        const ok = await confirmaDialeg({ titol: "Eliminar el compte", text: "S'esborraran el teu perfil i l'historial de donacions. No es pot desfer.", boto: "Elimina definitivament", perill: true });
+        if (!ok) return;
+        try { await API.eliminarCompte(); location.href = "index.html"; } catch (e) { if (!gestionaError(e)) avisa(e.message); }
+      });
+    });
+
+  </script>
+</body>
+</html>

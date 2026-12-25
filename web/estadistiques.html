@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estadístiques · Campus que donen vida</title>
+  <meta name="description" content="Dades agregades de participació per universitat, campanya i mes per orientar futures accions del Banc de Sang i Teixits.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div id="vista-acces" class="avis-acces" hidden>
+        <h1>Accés restringit</h1>
+        <p data-missatge>Les estadístiques són només per al personal del Banc de Sang i Teixits.</p>
+        <div class="accions" data-botons><a class="btn btn--primari" href="acces.html?next=estadistiques.html">Entrar</a></div>
+      </div>
+
+      <div id="vista-admin" hidden>
+        <div class="cap-pagina">
+          <h1>Estadístiques</h1>
+          <p class="lead">Dades agregades per entendre quins col·lectius responen millor a cada acció i orientar les futures campanyes de captació.</p>
+          <p class="mt-4"><span class="directe directe--off" id="directe">Connectant…</span></p>
+        </div>
+        <div id="contingut-stats"><div class="esquelet"><i></i><i></i><i></i></div></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      if (!requerirRol("admin", "Les estadístiques són només per al personal del Banc de Sang i Teixits.")) return;
+      $("vista-admin").hidden = false;
+
+      async function carrega(silenciosa) {
+        const caixa = $("contingut-stats");
+        if (!silenciosa) esquelet(caixa, 4);
+        let s;
+        try { s = await API.estadistiques(); } catch (e) { if (gestionaError(e)) return; if (!silenciosa) mostraError(caixa, e, () => carrega(false)); $("directe").className = "directe directe--off"; $("directe").textContent = "Sense connexió"; return; }
+        caixa.removeAttribute("aria-busy");
+        $("directe").className = "directe"; $("directe").textContent = "En directe · actualitzat a les " + new Date().toLocaleTimeString("ca-ES");
+
+        const g = s.generals, cls = s.perUniversitat;
+        const amb = cls.filter(c => c.registrats > 0).map(c => ({ ...c, perc: c.donants / c.registrats * 100 }));
+        const millor = [...amb].sort((a, b) => b.perc - a.perc)[0], menys = [...amb].sort((a, b) => a.perc - b.perc)[0];
+        const maxPerc = Math.max(...amb.map(a => a.perc), 1);
+        const maxC = Math.max(...s.perCampanya.map(f => f.n), 1), maxM = Math.max(...s.perMes.map(f => f.n), 1);
+
+        caixa.innerHTML = `
+          <section class="seccio" aria-labelledby="t-resum">
+            <h2 id="t-resum" class="nomes-lectors">Resum</h2>
+            <div class="kpis">${[[g.validades, 0, "donacions validades"], [g.litres, 1, "litres recollits"], [g.estudiants, 0, "persones registrades"]]
+              .map(([n, d, t]) => `<div class="kpi"><span class="xifra" data-compta="${n}" data-dec="${d}">${formatNum(n, d)}</span><span class="etiqueta-kpi">${t}</span></div>`).join("")}</div>
+            <div class="alerta alerta--info mt-5">${icona("info")}<p>${millor && menys && millor.id !== menys.id
+              ? `Curs ${s.curs}: <strong>${esc(millor.nom)}</strong> és on més persones registrades ja han donat (${formatNum(millor.perc)}%) i <strong>${esc(menys.nom)}</strong> on menys (${formatNum(menys.perc)}%). És on una campanya al campus podria tenir més marge.`
+              : "Encara no hi ha dades suficients per comparar universitats."}</p></div>
+          </section>
+          <section class="seccio" aria-labelledby="t-uni">
+            <h2 id="t-uni" class="mb-2">Participació per universitat</h2>
+            <p class="intro mut">Percentatge de persones registrades que ja tenen una donació validada aquest curs.</p>
+            <div class="taula-embolcall"><table class="taula">
+              <caption class="nomes-lectors">Participació per universitat</caption>
+              <thead><tr><th scope="col">Universitat</th><th scope="col" class="num">Registrades</th><th scope="col" class="num">Donants</th><th scope="col" class="barra-cel">% donants / registrades</th><th scope="col" class="num">Donacions</th><th scope="col" class="num">Litres</th></tr></thead>
+              <tbody>${[...cls].sort((a, b) => (b.registrats ? b.donants / b.registrats : 0) - (a.registrats ? a.donants / a.registrats : 0)).map(c => {
+                const perc = c.registrats ? c.donants / c.registrats * 100 : 0;
+                return `<tr><th scope="row">${esc(c.nom)}</th><td class="num">${formatNum(c.registrats)}</td><td class="num">${formatNum(c.donants)}</td>
+                  <td class="barra-cel"><div style="display:flex;align-items:center;gap:var(--e3)"><div class="barra" style="flex:1" aria-hidden="true"><i style="--w:${(perc / maxPerc * 100).toFixed(1)}%"></i></div><span class="nombres" style="min-width:4ch;text-align:right">${formatNum(perc)}%</span></div></td>
+                  <td class="num">${formatNum(c.donacions)}</td><td class="num">${formatNum(c.litresTotals, 2)}</td></tr>`; }).join("")}</tbody>
+            </table></div>
+          </section>
+          <div class="graella graella--2 seccio">
+            <section aria-labelledby="t-camp"><h2 id="t-camp" class="mb-4">Donacions per campanya</h2>
+              <div class="taula-embolcall"><table class="taula" style="min-width:0"><caption class="nomes-lectors">Donacions validades per campanya</caption>
+                <thead><tr><th scope="col">Campanya</th><th scope="col" class="num">Donacions</th><th scope="col" class="barra-cel"><span class="nomes-lectors">Gràfic</span></th></tr></thead>
+                <tbody>${s.perCampanya.map(f => `<tr><th scope="row">${esc(f.nom)}</th><td class="num">${formatNum(f.n)}</td><td class="barra-cel"><div class="barra barra--or" aria-hidden="true"><i style="--w:${(f.n / maxC * 100).toFixed(1)}%"></i></div></td></tr>`).join("")}</tbody></table></div></section>
+            <section aria-labelledby="t-mes"><h2 id="t-mes" class="mb-4">Donacions per mes</h2>
+              <div class="taula-embolcall"><table class="taula" style="min-width:0"><caption class="nomes-lectors">Donacions validades per mes</caption>
+                <thead><tr><th scope="col">Mes</th><th scope="col" class="num">Donacions</th><th scope="col" class="barra-cel"><span class="nomes-lectors">Gràfic</span></th></tr></thead>
+                <tbody>${s.perMes.length ? s.perMes.map(f => { const [a, m] = f.mes.split("-").map(Number); const nom = new Date(a, m - 1, 1).toLocaleDateString("ca-ES", { month: "long", year: "numeric" });
+                  return `<tr><th scope="row" class="maj-inicial">${nom}</th><td class="num">${formatNum(f.n)}</td><td class="barra-cel"><div class="barra barra--or" aria-hidden="true"><i style="--w:${(f.n / maxM * 100).toFixed(1)}%"></i></div></td></tr>`; }).join("") : `<tr><td colspan="3" class="buit">Encara no hi ha donacions validades.</td></tr>`}</tbody></table></div></section>
+          </div>`;
+        animarComptadors(caixa);
+      }
+      await carrega(false);
+      API.subscriu(() => carrega(true));
+    });
+
+  </script>
+</body>
+</html>

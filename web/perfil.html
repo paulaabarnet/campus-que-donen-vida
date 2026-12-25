@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>El meu perfil · Campus que donen vida</title>
+  <meta name="description" content="El teu perfil de donant: historial de donacions i contribució a la teva universitat.">
+  <meta name="color-scheme" content="light">
+  <meta name="darkreader-lock">
+  <meta name="theme-color" content="#5B0818">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="img/icona.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <header id="main-nav"></header>
+
+  <main id="contingut" tabindex="-1">
+
+    <div class="contenidor">
+      <div id="vista-acces" class="avis-acces" hidden>
+        <h1>El teu perfil</h1>
+        <p data-missatge>Entra per veure el teu historial de donacions i la contribució a la teva universitat.</p>
+        <div class="accions" data-botons><a class="btn btn--primari" href="acces.html?next=perfil.html">Entrar</a><a class="btn btn--secundari" href="registre.html">Crear compte</a></div>
+      </div>
+
+      <div id="vista-perfil" hidden>
+        <div class="cap-pagina perfil-cap">
+          <div>
+            <h1 id="perfil-nom"></h1>
+            <p class="lead" id="perfil-uni"></p>
+            <div id="avis-nou" class="alerta alerta--ok mt-5" role="status" hidden>
+              <span data-icon="check"></span>
+              <p><strong>Compte creat.</strong> Ja pots registrar la teva primera donació i sumar punts a la teva universitat.</p>
+            </div>
+            <div class="accions mt-5">
+              <a class="btn btn--primari" href="donacio.html">Registrar una donació</a>
+              <a class="btn btn--secundari" href="punts.html">On donar sang</a>
+              <a class="btn btn--secundari" href="compte.html" data-funcio="compteDonant">El meu compte</a>
+            </div>
+          </div>
+        </div>
+
+        <div id="contingut-perfil">
+          <div class="esquelet"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer id="peu"></footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script>
+
+    document.addEventListener("cdv:llest", async () => {
+      const $ = id => document.getElementById(id);
+      if (!requerirRol("estudiant", "Els comptes del personal no tenen perfil de donant. Pots consultar les estadístiques i les campanyes.")) return;
+      $("vista-perfil").hidden = false;
+      if (location.search.includes("nou")) $("avis-nou").hidden = false;
+
+      const mult = m => "x" + String(m).replace(".", ",");
+
+      async function carrega(silenciosa = false) {
+        const caixa = $("contingut-perfil");
+        if (!silenciosa) esquelet(caixa, 3);
+        let p;
+        try { p = await API.perfil(); } catch (e) { if (gestionaError(e)) return; mostraError(caixa, e, () => carrega()); return; }
+        caixa.removeAttribute("aria-busy");
+        const { usuari, universitat: uni, donacions, classificacio: filaUni } = p;
+
+        $("perfil-nom").textContent = `${usuari.nom} ${usuari.cognom}`;
+        $("perfil-uni").textContent = `Representes ${uni.nom} · alta el ${formatData(usuari.dataRegistre)}`;
+
+        const validades = donacions.filter(d => d.validada);
+        const punts = validades.reduce((s, d) => s + d.puntsGenerats, 0), litres = validades.reduce((s, d) => s + d.litres, 0);
+        const percPunts = filaUni.puntsTotals > 0 ? Math.min(100, punts / filaUni.puntsTotals * 100) : 0;
+        const percLitres = filaUni.litresTotals > 0 ? Math.min(100, litres / filaUni.litresTotals * 100) : 0;
+
+        const rec = [], dia = avui();
+        if (validades[0]) {
+          const propera = afegirDies(validades[0].data, DIES_ENTRE_DONACIONS);
+          rec.push(["calendar", propera <= dia ? `Ja han passat més de ${DIES_ENTRE_DONACIONS} dies des de l'última donació: pots tornar a donar. Confirma-ho al centre.` : `Podràs tornar a donar a partir del ${formatData(propera)}, segons l'interval orientatiu.`]);
+        } else rec.push(["heart", "Encara no tens cap donació validada aquest curs. La primera suma punts a la teva universitat."]);
+        try {
+          const camp = (await API.campanyes()).filter(c => c.activa && c.dataFi >= dia)[0];
+          if (camp) rec.push(["bell", `${camp.nom} (${mult(camp.multiplicador)}): ${camp.dataInici <= dia ? "fins al" : "del " + formatData(camp.dataInici) + " al"} ${formatData(camp.dataFi)}.`]);
+        } catch (e) { /* les campanyes no són imprescindibles aquí */ }
+
+        caixa.innerHTML = `
+          <section class="seccio" aria-labelledby="t-numeros">
+            <h2 id="t-numeros" class="nomes-lectors">Els teus números</h2>
+            <div class="kpis">${[
+              [validades.length, 0, "donacions validades"], [litres, 2, "litres aportats"], [punts, 1, "punts per a la teva universitat"], [filaUni.posicio, 0, `posició de ${esc(uni.sigla)} a la classificació`],
+            ].map(([n, d, t]) => `<div class="kpi"><span class="xifra" data-compta="${n}" data-dec="${d}">${formatNum(n, d)}</span><span class="etiqueta-kpi">${t}</span></div>`).join("")}</div>
+          </section>
+          <div class="graella graella--2 seccio">
+            <section class="aportacio" aria-labelledby="t-contribucio">
+              <h2 id="t-contribucio" style="font-size:1.25rem">La teva contribució</h2>
+              <p class="mt-4">${esc(uni.nom)} acumula <strong>${formatNum(filaUni.puntsTotals, 1)} punts</strong> i <strong>${formatNum(filaUni.litresTotals, 2)} litres</strong> aquest curs, amb ${formatNum(filaUni.donants)} ${filaUni.donants === 1 ? "donant" : "donants"} que han fet puntuar la primera donació.</p>
+              <div class="barra" role="img" aria-label="Has aportat el ${formatNum(percPunts)}% dels punts de la teva universitat"><i style="--w:${percPunts.toFixed(1)}%"></i></div>
+              <p class="petit mut">Has aportat el ${formatNum(percPunts)}% dels punts i el ${formatNum(percLitres)}% dels litres de la teva universitat.</p>
+            </section>
+            <section class="aportacio" aria-labelledby="t-recordatoris">
+              <h2 id="t-recordatoris" style="font-size:1.25rem">Recordatoris</h2>
+              <ul class="llista-punts mt-4">${rec.map(([i, t]) => `<li>${icona(i)}<p>${esc(t)}</p></li>`).join("")}</ul>
+            </section>
+          </div>
+          <section class="seccio" aria-labelledby="t-historial">
+            <h2 id="t-historial" class="mb-4">Historial de donacions</h2>
+            <div class="taula-embolcall"><table class="taula">
+              <thead><tr><th scope="col">Data</th><th scope="col">Punt de donació</th><th scope="col">Estat</th><th scope="col">Campanya</th><th scope="col" class="num">Punts</th><th scope="col" class="num">Litres</th></tr></thead>
+              <tbody>${donacions.length ? donacions.map(d => `<tr>
+                <th scope="row">${formatData(d.data)}</th><td>${d.punt ? esc(d.punt.nom) : "-"}</td>
+                <td><span class="insignia ${d.validada ? "insignia--ok" : "insignia--pend"}">${d.validada ? "Validada" : "Pendent"}</span></td>
+                <td>${d.campanya ? esc(d.campanya.nom) + " (" + mult(d.campanya.multiplicador) + ")" : "-"}</td>
+                <td class="num">${d.validada ? formatNum(d.puntsGenerats, 1) : "-"}</td><td class="num">${d.validada ? formatNum(d.litres, 2) : "-"}</td></tr>`).join("")
+                : `<tr><td colspan="6" class="buit">Encara no has registrat cap donació. <a href="donacio.html" style="text-decoration:underline">Registra la primera</a>.</td></tr>`}</tbody>
+            </table></div>
+          </section>`;
+        animarComptadors(caixa);
+      }
+
+      await carrega();
+      API.subscriu(() => carrega(true));       // les xifres es refresquen soles quan hi ha canvis
+    });
+
+  </script>
+</body>
+</html>
