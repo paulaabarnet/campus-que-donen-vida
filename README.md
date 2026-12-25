@@ -4,7 +4,7 @@ Prototip web d'una competició solidària de donació de sang entre universitats
 
 És el projecte de l'assignatura **Comunicació Corporativa i Màrqueting en Internet**, de quart curs, a TecnoCampus (2026-2027), fet a partir d'un repte real del Banc de Sang i Teixits.
 
-**[Veure la demo](https://campus-que-donen-vida.netlify.app)**
+**[Veure la demo](https://paulaabarnet.github.io/campus-que-donen-vida/)**
 
 ![Pàgina d'inici amb la classificació en directe](docs/captures/inici.png)
 
