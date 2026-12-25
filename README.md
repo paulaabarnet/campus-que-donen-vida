@@ -8,11 +8,24 @@ Prototip web d'una competició solidària de donació de sang entre universitats
 
 ## El repte
 
-El Banc de Sang i Teixits va proposar un repte real a l'assignatura Comunicació Corporativa i Màrqueting en Internet de TecnoCampus: ajudar al relleu generacional dels donants de sang. La nostra resposta converteix una acció individual en un objectiu compartit, sense premis materials:
+El Banc de Sang i Teixits va plantejar un repte real a l'assignatura Comunicació Corporativa i Màrqueting en Internet de TecnoCampus: **com aconseguir que més joves donin sang**.
 
-- **Atraure donants nous.** Només puntua la primera donació de cada curs.
+Els donants envelleixen i el relleu no arriba. L'edat mitjana és de 55 anys, i d'aquí a una dècada el 40 % dels donants actuals s'hauran jubilat (La Vanguardia, 21/06/2025). Calia trobar una manera de connectar amb els menors de 30 anys i animar-los a fer la primera donació.
+
+## La nostra solució
+
+Convertir la donació en un objectiu compartit: **una competició solidària entre universitats** que dura tot el curs. Ens vam inspirar en la UNIRUN, la cursa universitària per equips, on l'esforç de cadascú suma per al resultat de tots.
+
+1. L'estudiant crea el seu perfil i tria la universitat que representa.
+2. Dona sang en un dels punts de donació.
+3. Valida la donació amb el codi de 6 xifres que es mostra al punt i que canvia cada 5 minuts.
+4. La seva universitat puja a la classificació.
+
+La idea se sosté en tres decisions:
+
+- **Atraure donants nous.** Només puntua la primera donació de cada curs, i així tampoc s'anima ningú a donar més sovint del compte.
 - **Competir en igualtat.** La puntuació és proporcional al nombre d'estudiants, perquè un campus petit també pugui guanyar.
-- **Validar de manera fiable.** Cada donació es confirma amb un codi de 6 xifres que es mostra al punt de donació i canvia cada 5 minuts.
+- **Motivar sense premis materials.** El que mou a participar és l'orgull de campus i el reconeixement col·lectiu.
 
 ## Què s'hi pot fer
 
