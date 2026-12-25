@@ -77,13 +77,15 @@
       let dades = null, mode = "puntuacio", anteriors = { puntuacio: new Map(), litres: new Map() };
       const tabP = $("tab-puntuacio"), tabL = $("tab-litres");
 
-      function pinta(animar) {
+      // animar: les files llisquen a la nova posició. refresc: actualització automàtica, les barres no es tornen a omplir.
+      function pinta(animar, refresc = false) {
         if (!dades) return;
         const perLitres = mode === "litres", cls = dades.files;
         const files = [...cls].sort(perLitres ? (a, b) => b.litresTotals - a.litresTotals || a.nom.localeCompare(b.nom, "ca") : (a, b) => a.posicio - b.posicio);
         const valor = f => (perLitres ? f.litresTotals : f.puntuacio);
         const maxim = Math.max(...files.map(valor), 0.0001);
         const abans = new Map();
+        $("cos-taula").classList.toggle("sense-anim", refresc);
         if (animar) $("cos-taula").querySelectorAll("tr[data-id]").forEach(tr => abans.set(tr.dataset.id, tr.getBoundingClientRect().top));
 
         $("curs-actual").textContent = "curs " + dades.curs;
@@ -126,7 +128,7 @@
         try {
           dades = await API.classificacio();
           $("estat-carrega").innerHTML = ""; $("estat-carrega").removeAttribute("aria-busy"); $("embolcall-taula").hidden = false;
-          pinta(silenciosa); marcaDirecte(true);
+          pinta(silenciosa, silenciosa); marcaDirecte(true);
         } catch (e) {
           if (silenciosa) { marcaDirecte(false); return; }
           mostraError($("estat-carrega"), e, () => carrega(false)); marcaDirecte(false);
@@ -138,7 +140,7 @@
         tabP.setAttribute("aria-selected", p); tabL.setAttribute("aria-selected", !p);
         tabP.tabIndex = p ? 0 : -1; tabL.tabIndex = p ? -1 : 0;
         $("panell-classificacio").setAttribute("aria-labelledby", p ? "tab-puntuacio" : "tab-litres");
-        pinta(false);
+        pinta(true);
       }
       tabP.addEventListener("click", () => activa("puntuacio"));
       tabL.addEventListener("click", () => activa("litres"));
